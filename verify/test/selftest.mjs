@@ -127,6 +127,7 @@ await check('api and files: the daemon effect is read first (reply, transcript f
 });
 await check('app: Electron on a private Xvfb, loopback testing connection, window on this daemon', async () => {
   win = await inst.app(); const bad = (await inst.doctor()).filter((c) => !c.ok); assert.deepEqual(bad, []);
+  await win.waitFor('button', 'Send');
   const tree = await win.tree(join(scratch, 'tree.json')); assert.ok(tree.some((n) => n.role === 'button' && n.name === 'Send'));
   win.onConsoleError(() => {}); await win.eval("console.error('boom')"); await sleep(100); assert.ok(win.errors.some((e) => /boom/.test(e)), 'console errors are reported');
 });

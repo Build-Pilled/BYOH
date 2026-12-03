@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -207,7 +207,7 @@ export function stubEngine(kit, name, body) {
 export function refuseRecipientStart(kit, engine, sender) {
   const quote = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
   const real = kit.engineCommand(engine).map(quote).join(' ');
-  const cwd = join(kit.home, 'bots', sender);
+  const cwd = realpathSync(join(kit.home, 'bots', sender));
   setBotField(kit, sender, 'cwd', cwd);
   const stub = stubEngine(kit, `refuse-recipient-${sender}`, `test "$PWD" = ${quote(cwd)} || exit 71\nmv -- "$0" "$0.refused" || exit 72\nexec ${real} "$@"`);
   return setEngineCommand(kit, engine, [stub]);
@@ -294,4 +294,5 @@ export async function openBotThread(w, a, b) {
   if (!heading.states.expanded) await w.click('button', 'Bot threads', { in: { role: 'tree', name: 'Bots and threads' } });
   const [first, second] = [a, b].sort();
   await w.click('button', `Thread ${first} and ${second}`, { in: { role: 'tree', name: 'Bots and threads' } });
+  await w.waitFor('button', 'Bridge actions');
 }

@@ -103,3 +103,12 @@ for `ui`. An interrupted or failed `run` keeps the logs and the results so far i
 UI checks: [C5 is marks-only](../ui-specifications/checks/c5-marks-only.md),
 not a default-paint leak or reduced-motion check. The seven presentation
 settings have no aesthetic checks; C4 contrast and C1/C2 layout purity remain.
+
+### Temporary-directory path length
+
+Chromium uses Unix sockets whose paths must fit the platform limit. Use a short,
+unique, real temporary directory for a kit run, not a long checkout path or a
+symlink alias. For example, `export TMPDIR=$(mktemp -d /tmp/myharness-verify-XXXXXX)`.
+Keep `HOME` and `BYOH_KIT_CACHE` disposable too. After `down` and all runs finish,
+`rmdir "$TMPDIR"` removes that one directory only if it is empty. Keep evidence
+outside it; never remove other runs' directories by a name pattern.

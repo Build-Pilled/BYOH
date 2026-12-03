@@ -35,7 +35,9 @@ async function openConversation(w, bot, sid) {
   await w.waitFor('tree', 'Bots and threads');
   await w.waitFor('treeitem', `Bot ${bot}`);
   await w.click('treeitem', `Bot ${bot}`);
+  await w.ready();
   await w.waitFor('region', `Conversation ${bot}/${sid}`);
+  await w.waitFor('textbox', 'Message');
 }
 
 // Catches: a composer that stays one line however much is typed, one that grows past its cap instead of scrolling, a transcript that
