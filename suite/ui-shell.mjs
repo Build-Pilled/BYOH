@@ -5,20 +5,12 @@
 // file, and the entries with layout `composer`, `transcript`, `toolSteps` and `toolResult` locate those elements. Numbers are CSS px with a 2 px tolerance
 // (the layout pack's fixed class). Nothing here judges paint, so a case passes on any look.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { chatCase, cliOk, detail, durable, evidencePath, firstEngine, layoutSelector, mockBot, newSession, saveJson, until, windowStep } from './lib.mjs';
+import { chatCase, cliOk, detail, durable, evidencePath, firstEngine, layoutSelector, mapped, mockBot, newSession, saveJson, until, windowStep } from './lib.mjs';
 
 const TOL = 2;
 const near = (a, b, tol = TOL) => Math.abs(a - b) <= tol;
 const lines = (n, word = 'line') => Array.from({ length: n }, (_, i) => `${word} ${i + 1}`).join('\n');
 const TOOL = { pi: ['bash', (c) => ({ command: c })], claude: ['Bash', (c) => ({ command: c, description: 'ui-shell tool collapse' })] };
-// The mapping entry for one pack layout role, from the checks' mapping file named by the descriptor's `uiMap`.
-function mapped(kit, layout) {
-  const file = kit.desc.uiMap; assert.ok(file, `the descriptor has no "uiMap": the appearance checks' mapping JSON that locates the ${layout} element`);
-  const hits = Object.values(JSON.parse(readFileSync(file, 'utf8'))).flat().filter((n) => n?.layout === layout);
-  assert.ok(hits.length, `${file} maps no element for the layout role ${layout}`);
-  return hits[0];
-}
 const rect = (m) => ({ x: m.rect.x, y: m.rect.y, w: m.rect.width, h: m.rect.height });
 
 // A bot with one session holding the given turns, then the window on that conversation.

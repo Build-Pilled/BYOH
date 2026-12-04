@@ -10,10 +10,11 @@ const PINS = JSON.parse(readFileSync(new URL('../verify/pins.json', import.meta.
 
 async function viewerRuntime(kit, ev) {
   const cache = process.env.BYOH_KIT_CACHE ?? join(process.env.XDG_CACHE_HOME ?? join(homedir(), '.cache'), 'myharness-kit');
-  let dir = join(cache, `electron-${PINS.electron}`);
-  if (!existsSync(join(dir, 'node_modules/electron/path.txt'))) {
+  const disposable = join(kit.root, 'archive-runtime');
+  let dir = [join(cache, `electron-${PINS.electron}`), disposable].find((d) => existsSync(join(d, 'node_modules/electron/path.txt')));
+  if (!dir) {
     // Same pin/fetch as the kit selftest, but installs stay inside this disposable run.
-    dir = join(kit.root, 'archive-runtime'); mkdirSync(dir); writeFileSync(join(dir, 'package.json'), '{"private":true}\n');
+    dir = disposable; mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, 'package.json'), '{"private":true}\n');
     for (const argv of [['npm', '--prefix', dir, 'install', '--no-audit', '--no-fund', '--no-save', '--ignore-scripts', `electron@${PINS.electron}`], [process.execPath, join(dir, 'node_modules/electron/install.js')]]) {
       const r = await kit.run_(argv, { env: { npm_config_cache: join(kit.root, 'npm-cache'), ELECTRON_CACHE: join(kit.root, 'electron-cache') }, timeout: 600000 });
       ev.commands.push({ argv, ...r }); assert.equal(r.code, 0, `pinned archive browser setup: ${r.stderr}`);

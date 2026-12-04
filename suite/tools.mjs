@@ -1,19 +1,20 @@
 // Catches Tools destinations implemented as a conversation side panel or destructive navigation.
 import assert from 'node:assert/strict';
-import { chatCase, detail, layoutSelector, until } from './lib.mjs';
+import { chatCase, detail, until } from './lib.mjs';
 const names = ['Team map', 'Tasks', 'Routines', 'Skills & MCP', 'Changes'];
 const group = { in: { role: 'region', name: 'Tools' } };
 const width = chatCase('tools-pages-use-main-content', 'tools R1, R3: all five destinations replace the conversation with full available main content, not a bot side panel', 'Tools opens a narrow overlay, wrong page or leaves the bot panel mounted', 'otools', ['tools baseline'], async (kit, w, { bot, sid }, ev) => {
-  const before = await detail(kit, bot, sid); const selector = layoutSelector(kit, 'toolsPage');
+  const before = await detail(kit, bot, sid);
   const tools = await w.read('button', 'Tools'); if (!tools.states.expanded) await w.click('button', 'Tools');
   ev.steps.pages = [];
   for (const name of names) {
     await w.click('button', name, group); await until(`heading ${name}`, async () => (await w.tree()).some((n) => n.role === 'heading' && n.name === name)); await w.ready();
-    const page = await w.measure({ selector }); const sidebar = await w.read('tree', 'Bots and threads'); const inner = await w.eval('innerWidth');
-    ev.steps.pages.push({ name, rect: page.rect, sidebar: sidebar.box, inner });
-    assert.ok(page.rect.width > inner / 2, `${name} is a main page, not a narrow panel`);
-    assert.ok(Math.abs(page.rect.x + page.rect.width - inner) <= 2, `${name} uses the full right edge`);
-    assert.ok(page.rect.x <= sidebar.box.x + sidebar.box.w + 24, `${name} starts beside sidebar`);
+    assert.equal((await w.tree()).filter((n) => n.role === 'main' && n.name === name).length, 1, 'one named Tools main landmark');
+    const page = await w.read('main', name); const sidebar = await w.read('tree', 'Bots and threads'); const inner = await w.eval('innerWidth');
+    ev.steps.pages.push({ name, rect: page.box, sidebar: sidebar.box, inner });
+    assert.ok(page.box.w > inner / 2, `${name} is a main page, not a narrow panel`);
+    assert.ok(Math.abs(page.box.x + page.box.w - inner) <= 2, `${name} uses the full right edge`);
+    assert.ok(page.box.x <= sidebar.box.x + sidebar.box.w + 24, `${name} starts beside sidebar`);
     await w.waitFor('complementary', `Bot panel ${bot}`, { gone: true, timeout: 1000 });
   }
   assert.deepEqual((await detail(kit, bot, sid)).messages, before.messages, 'navigation does not send or rewrite chat');

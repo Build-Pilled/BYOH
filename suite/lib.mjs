@@ -322,11 +322,16 @@ export function chatCase(id, title, catches, bot, texts, body, prepare = async (
     } finally { saveJson(kit, id, ev); }
   } };
 }
+// The mapping entry for one pack layout role, from the checks' mapping file named by the descriptor's `uiMap`.
+export function mapped(kit, layout) {
+  const file = kit.desc.uiMap; assert.ok(file, `the descriptor has no "uiMap": the appearance checks' mapping JSON that locates the ${layout} element`);
+  const hits = Object.values(JSON.parse(readFileSync(file, 'utf8'))).flat().filter((n) => n?.layout === layout);
+  assert.ok(hits.length, `${file} maps no element for the layout role ${layout}`);
+  return hits[0];
+}
 // Unnamed geometry uses only the descriptor's existing, constrained layout mapping.
 export function layoutSelector(kit, layout) {
-  const file = kit.desc.uiMap; assert.ok(file, `descriptor.uiMap is needed for ${layout}`);
-  const target = Object.values(JSON.parse(readFileSync(file, 'utf8'))).flat().find((x) => x?.layout === layout);
-  assert.ok(target, `no mapping for ${layout}`);
+  const target = mapped(kit, layout);
   if (target.selector) {
     assert.match(target.selector, /^(#[\w-]+|\[data-[\w-]+(?:="[^"\\]*")?\])$/, 'mapping is one id or data attribute');
     return target.selector;

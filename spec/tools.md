@@ -29,6 +29,7 @@ system. This section owns the Tools group, not the contents of its pages.
 
 | Role | Accessible name | Scope, action and observable state |
 | --- | --- | --- |
+| main | Name of the open page: Team map, Tasks, Routines, Skills & MCP or Changes | Full main-content area, named from its page heading. |
 | button | Tools | Sidebar group heading; expanded state. |
 | region | Tools | Visible destination group when expanded. |
 | button | Team map | Tools region; opens team-map, pressed when current. |
@@ -45,4 +46,4 @@ system. This section owns the Tools group, not the contents of its pages.
   another profile/origin may use the default expanded state. No global config
   write is involved. Choice features do not remove these five destinations.
 
-Proof: `suite/tools.mjs` opens all five destinations, measures their main content boxes against the window and sidebar, confirms no bot panel, collapses and reopens Tools without losing its page or Settings, returns to the selected bot and compares the transcript. Evidence: JSON and PNG.
+Proof: `suite/tools.mjs` opens all five destinations, measures their named main landmarks against the window and sidebar, confirms no bot panel, collapses and reopens Tools without losing its page or Settings, returns to the selected bot and compares the transcript. Evidence: JSON and PNG.

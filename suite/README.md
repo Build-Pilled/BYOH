@@ -62,10 +62,10 @@ needed. The viewer uses a throwaway profile, no Node integration, no owner token
 no network or OS handoff. Only the archive's own fixed program runs. PNG/JSON
 prove Linux Chromium behaviour, not Safari or native Mac installation.
 
-Use the descriptor's existing `uiMap` for unnamed boxes. In addition to the four
-conversation layout entries, `toolsPage` maps the complete main content area of
-any Tools destination; the mapped entry uses one ID/data attribute or a
-role/name. Never substitute implementation CSS classes for controls.
+Use the descriptor's existing `uiMap` for the four unnamed conversation boxes:
+`composer`, `transcript`, `toolSteps` and `toolResult`. The Tools cases measure
+the named main landmark directly. Never substitute implementation CSS classes
+for controls.
 
 ## Stages
 
