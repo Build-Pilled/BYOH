@@ -103,6 +103,8 @@ const collapsedPanel = chatCase('config-editors-panel-opens-collapsed', 'config-
 const routinePanel = chatCase('config-editors-routines-entry-expands-only-routines', 'config-editors R1: the bot Routines action opens only Routines and preserves conversation and configuration bytes', 'action expands unrelated sections or implicitly saves', 'orpanel', ['routines panel baseline'], async (kit, w, { bot, sid }, ev) => {
   const file = join(kit.home, 'bots', bot, 'bot.toml'); const before = readFileSync(file, 'utf8');
   assert.equal((await w.tree()).filter((n) => n.role === 'region' && n.name === `Bot ${bot}`).length, 1, 'one named bot action scope');
+  await w.hover('treeitem', `Bot ${bot}`);
+  await w.waitFor('button', `Actions for ${bot}`, { in: { role: 'region', name: `Bot ${bot}` } });
   await w.click('button', `Actions for ${bot}`, { in: { role: 'region', name: `Bot ${bot}` } });
   await w.click('menuitem', 'Routines'); await w.waitFor('complementary', `Bot panel ${bot}`);
   ev.steps.sections = {};

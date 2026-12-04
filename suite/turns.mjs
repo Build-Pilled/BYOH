@@ -365,7 +365,7 @@ const appOutboxConfined = { id: 'turns-app-outbox-confined', title: 'turns R8: a
 
 
 // Catches a busy-window Send implemented as follow-up queue, or a UI-only promotion with no durable/model effect.
-function windowSteer(queued, bot) { return chatCase(`turns-window-${queued ? 'queued-steer' : 'send-steers-busy'}`, `turns R1–R3, Controls: ${queued ? 'Queue then Steer promotes that exact durable item' : 'Send during a running reply accepts durable steer, not a follow-up'} and delivers it once`, 'UI claims steer but durable mode/state or model pickup disagrees', bot, ['steering baseline'], async (kit, w, { bot, sid }, ev) => {
+function windowSteer(queued, bot) { return chatCase(`turns-window-${queued ? 'queued-steer' : 'send-steers-busy'}`, `turns R1 to R3, Controls: ${queued ? 'Queue then Steer promotes that exact durable item' : 'Send during a running reply accepts durable steer, not a follow-up'} and delivers it once`, 'UI claims steer but durable mode/state or model pickup disagrees', bot, ['steering baseline'], async (kit, w, { bot, sid }, ev) => {
   await holdTurn(kit, bot, sid, `held ${bot}`, 16000, ev.commands); await w.waitFor('button', 'Stop');
   const marker = `observed steering ${bot}`; await w.fill('textbox', 'Message', marker);
   await w.click('button', queued ? 'Queue' : 'Send');

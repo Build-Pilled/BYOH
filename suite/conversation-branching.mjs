@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chatCase, detail, treeState, until } from './lib.mjs';
-const cases = [false, true].map((returnToSource) => chatCase(`conversation-branching-fork-${returnToSource ? 'original-link' : 'creates-session'}`, `conversation-branching R1–R4, R6, R7: Fork creates one independent session without a model call or source change${returnToSource ? ', and Original session returns to the source UUID' : ' and opens that exact branch with its origin notice'}`, 'fork only changes UI, duplicates sessions, changes source, calls model or opens wrong UUID', returnToSource ? 'oforklink' : 'ofork', ['first branch turn', 'second branch turn'], async (kit, w, { bot, sid, messages }, ev) => {
+const cases = [false, true].map((returnToSource) => chatCase(`conversation-branching-fork-${returnToSource ? 'original-link' : 'creates-session'}`, `conversation-branching R1 to R4, R6, R7: Fork creates one independent session without a model call or source change${returnToSource ? ', and Original session returns to the source UUID' : ' and opens that exact branch with its origin notice'}`, 'fork only changes UI, duplicates sessions, changes source, calls model or opens wrong UUID', returnToSource ? 'oforklink' : 'ofork', ['first branch turn', 'second branch turn'], async (kit, w, { bot, sid, messages }, ev) => {
   const reply = messages.find((m) => m.role === 'assistant'); const meta = join(kit.home, 'bots', bot, 'sessions', `${sid}.json`);
   const bytes = readFileSync(meta, 'utf8'), files = treeState(join(kit.home, 'bots', bot, 'sessions', sid));
   const before = await detail(kit, bot, sid); const calls = (await kit.mock.requests()).length;

@@ -5,7 +5,7 @@ const scope = (bot, sid) => ({ in: { role: 'treeitem', name: `Session ${bot}/${s
 async function rename(w, bot, sid, title, confirm) {
   assert.equal((await w.tree()).filter((n) => n.role === 'region' && n.name === `Bot ${bot}`).length, 1, 'one named bot action scope');
   const oBot = { in: { role: 'region', name: `Bot ${bot}` } };
-  try { await w.read('button', 'Show sessions', oBot); await w.click('button', 'Show sessions', oBot); } catch {}
+  if (!(await w.read('treeitem', `Bot ${bot}`)).states.expanded) await w.click('button', 'Show sessions', oBot);
   await w.waitFor('treeitem', `Session ${bot}/${sid}`);
   await w.hover('treeitem', `Session ${bot}/${sid}`);
   await w.waitFor('button', 'Session actions', scope(bot, sid));
