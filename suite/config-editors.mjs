@@ -91,7 +91,7 @@ const panelNames = ['Overview', 'Identity', 'System prompt', 'bot.toml', 'Skills
 const panel = (bot) => ({ in: { role: 'complementary', name: `Bot panel ${bot}` } });
 const collapsedPanel = chatCase('config-editors-panel-opens-collapsed', 'config-editors R1: Configuration opens the current bot panel with every section collapsed, retains the conversation and makes no file write', 'entry opens wrong bot, changes conversation, expands sections or writes config', 'opanel', ['panel baseline'], async (kit, w, { bot, sid }, ev) => {
   const file = join(kit.home, 'bots', bot, 'bot.toml'); const before = readFileSync(file, 'utf8');
-  assert.equal((await w.tree()).filter((n) => n.role === 'button' && n.name === 'Configuration').length, 1, 'one Configuration control; bot mark is decorative');
+  assert.equal((await w.tree()).filter((n) => n.role === 'button' && n.name === 'Configuration').length, 1, 'one Configuration gear; Bot settings has its distinct name');
   await w.click('button', 'Configuration'); await w.waitFor('complementary', `Bot panel ${bot}`);
   ev.steps.sections = {};
   for (const name of panelNames) { const n = await w.read('button', name, panel(bot)); ev.steps.sections[name] = !!n.states.expanded; assert.equal(!!n.states.expanded, false, `${name} opens collapsed`); }

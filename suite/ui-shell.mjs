@@ -5,6 +5,8 @@
 // file, and the entries with layout `composer`, `transcript`, `toolSteps` and `toolResult` locate those elements. Numbers are CSS px with a 2 px tolerance
 // (the layout pack's fixed class). Nothing here judges paint, so a case passes on any look.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { chatCase, cliOk, detail, durable, evidencePath, firstEngine, layoutSelector, mapped, mockBot, newSession, saveJson, until, windowStep } from './lib.mjs';
 
 const TOL = 2;
@@ -184,4 +186,20 @@ function scrollCase(pinned, bot) { return chatCase(`ui-shell-scroll-${pinned ? '
   else assert.ok(Math.abs(after.top - before.top) <= 2, `reader moved from ${before.top} to ${after.top}`);
 }); }
 
-export default { section: 'ui-shell', cases: [growth, collapse, personBeforeReply, personOrder, copyCase('user', 'ocopyuser'), copyCase('assistant', 'ocopyreply'), scrollCase(false, 'ohold'), scrollCase(true, 'ofollow')] };
+const botSettings = chatCase('ui-shell-bot-mark-opens-settings', 'ui-shell R1, Controls and config-editors R1: Bot settings on the header mark opens the current bot panel, retains Configuration and changes no conversation or configuration bytes', 'bot mark is inert, opens another bot panel, loses the gear or writes implicitly', 'omark', ['Bot settings keeps this conversation'], async (kit, w, { bot, sid }, ev) => {
+  const file = join(kit.home, 'bots', bot, 'bot.toml'), beforeConfig = readFileSync(file, 'utf8');
+  const before = await detail(kit, bot, sid), tree = await w.tree();
+  assert.equal(tree.filter((n) => n.role === 'button' && n.name === 'Bot settings').length, 1, 'one interactive Bot settings mark');
+  assert.equal(tree.filter((n) => n.role === 'button' && n.name === 'Configuration').length, 1, 'the Configuration gear remains');
+  ev.steps.beforeExpanded = !!(await w.read('button', 'Bot settings')).states.expanded;
+  await w.click('button', 'Bot settings'); await w.waitFor('complementary', `Bot panel ${bot}`);
+  ev.steps.mark = await w.read('button', 'Bot settings'); ev.steps.gear = await w.read('button', 'Configuration');
+  assert.equal(ev.steps.mark.states.expanded, true); assert.equal(ev.steps.gear.states.expanded, true);
+  await w.waitFor('region', `Conversation ${bot}/${sid}`);
+  assert.deepEqual((await detail(kit, bot, sid)).messages, before.messages, 'opening settings retains the conversation');
+  assert.equal(readFileSync(file, 'utf8'), beforeConfig, 'opening settings makes no implicit configuration write');
+  await w.click('button', 'Close', { in: { role: 'complementary', name: `Bot panel ${bot}` } });
+  await w.waitFor('complementary', `Bot panel ${bot}`, { gone: true });
+});
+
+export default { section: 'ui-shell', cases: [growth, collapse, personBeforeReply, personOrder, copyCase('user', 'ocopyuser'), copyCase('assistant', 'ocopyreply'), scrollCase(false, 'ohold'), scrollCase(true, 'ofollow'), botSettings] };
