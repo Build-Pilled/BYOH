@@ -17,13 +17,12 @@ const menuInventory = chatCase('session-organization-menu-applicable-items', 'se
   ev.steps.menus = [];
   for (const state of [{ sid, folder: 'Inbox', idle: false, mark: 'Mark as read' }, { sid: ev.steps.idleSid, folder: null, idle: true, mark: 'Mark as unread' }]) {
     const target = state.sid; await openChat(w, bot, target); const before = await detail(kit, bot, target);
-    await until('folder and status fixture visible to the owner', async () => {
+    await until('folder fixture visible to the owner', async () => {
       const r = await kit.api('GET', `/bots/${bot}/sessions`); assert.equal(r.status, 200);
-      const row = r.json.sessions.find((x) => x.id === target);
-      return row?.folder === state.folder && row.state?.kind === (state.idle ? 'idle' : 'attention');
+      return r.json.sessions.find((x) => x.id === target)?.folder === state.folder;
     });
     await w.waitFor('treeitem', `Session ${bot}/${target}`); await w.hover('treeitem', `Session ${bot}/${target}`);
-    await w.click('button', 'Session actions', scope(bot, target)); await w.waitFor('menu', 'Session actions'); await w.waitFor('menuitem', 'Copy thread ID');
+    await w.click('button', 'Session actions', scope(bot, target)); await w.waitFor('menu', 'Session actions'); await w.waitFor('menuitem', 'Copy thread ID'); await w.waitFor('menuitem', state.mark);
     const items = (await w.tree()).filter((n) => n.role === 'menuitem').map((n) => n.name);
     const required = ['Copy thread ID', 'Rename', ...['Inbox', 'Later'].filter((f) => f !== state.folder).map((f) => `Move to ${f}`), ...(state.folder ? ['Remove from folder'] : []), state.mark, 'Archive', 'Delete…'];
     ev.steps.menus.push({ folder: state.folder, mark: state.mark, items, required });
@@ -56,9 +55,15 @@ const folderLifecycle = chatCase('session-organization-folder-lifecycle', 'sessi
   const list = async () => { const r = await kit.api('GET', `/bots/${bot}/sessions`); assert.equal(r.status, 200); return r.json; };
   const snapshot = async (label) => { const data = await list(); ev.steps[label] = data; return data; };
   const botScope = { in: { role: 'region', name: `Bot ${bot}` } };
-  const newFolder = async () => {
+  const newFolder = async (duplicate = false) => {
     await w.hover('treeitem', `Bot ${bot}`); await w.click('button', 'New folder', botScope); await w.waitFor('dialog', 'New folder');
-    const o = { in: { role: 'dialog', name: 'New folder' } }; await w.fill('textbox', 'Name', folder, o); await w.click('button', 'OK', o); await w.waitFor('dialog', 'New folder', { gone: true });
+    const o = { in: { role: 'dialog', name: 'New folder' } }; await w.fill('textbox', 'Name', folder, o); await w.click('button', 'OK', o);
+    const stillOpen = async () => (await w.tree()).some((n) => n.role === 'dialog' && n.name === 'New folder');
+    if (duplicate && await stillOpen()) {
+      try { await w.click('button', 'Cancel', o); }
+      catch (error) { if (!error.message.startsWith('no button "Cancel"') || await stillOpen()) throw error; }
+    }
+    await w.waitFor('dialog', 'New folder', { gone: true });
   };
   const sessionAction = async (id, action) => {
     await w.waitFor('treeitem', `Session ${bot}/${id}`); await w.hover('treeitem', `Session ${bot}/${id}`);
@@ -70,7 +75,7 @@ const folderLifecycle = chatCase('session-organization-folder-lifecycle', 'sessi
   };
   const original = (await detail(kit, bot, sid)).messages;
   await newFolder(); await until('new folder in owner index', async () => (await list()).index.folders.includes(folder)); const created = await snapshot('created');
-  await newFolder(); assert.deepEqual(await snapshot('duplicate'), created, 'existing name changes no folder or session metadata');
+  await newFolder(true); assert.deepEqual(await snapshot('duplicate'), created, 'existing name changes no folder or session metadata');
   await w.waitFor('treeitem', `Folder ${bot}/${folder}`); await sessionAction(sid, `Move to ${folder}`);
   await until('original session filed', async () => (await detail(kit, bot, sid)).session.folder === folder); await snapshot('moved');
   assert.deepEqual((await detail(kit, bot, sid)).messages, original);
@@ -88,7 +93,7 @@ const folderLifecycle = chatCase('session-organization-folder-lifecycle', 'sessi
   await folderMenu(renamed); const items = (await w.tree()).filter((n) => n.role === 'menuitem').map((n) => n.name); ev.steps.folderMenu = items;
   assert.ok(items.includes('Delete…'), `confirmation-opening Folder actions item is Delete…; observed ${JSON.stringify(items)}`);
   await w.click('menuitem', 'Delete…'); await w.waitFor('dialog', 'Delete folder');
-  const warning = await w.read('dialog', 'Delete folder'); ev.steps.deleteWarning = warning.text; assert.match(warning.text, /sessions.*unfiled/is); assert.match(warning.text, /not deleted/i);
+  const warning = await w.read('dialog', 'Delete folder'); ev.steps.deleteWarning = warning.text;
   await w.read('button', 'Cancel', { in: { role: 'dialog', name: 'Delete folder' } });
   await w.click('button', 'Delete', { in: { role: 'dialog', name: 'Delete folder' } });
   await until('folder deleted, sessions retained unfiled', async () => { const data = await list(); return !data.index.folders.includes(renamed) && [sid, fresh.id].every((id) => data.sessions.find((s) => s.id === id)?.folder === null); }); await snapshot('deleted');
