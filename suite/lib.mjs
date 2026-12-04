@@ -290,9 +290,12 @@ export async function windowStep(kit, ev, name, body) {
 // The Bot threads sidebar section (messaging Controls, ui-shell R1): expand if collapsed,
 // then open the pair directly. There is no Tools entry or bridge-list page.
 export async function openBotThread(w, a, b) {
+  await w.waitFor('tree', 'Bots and threads');
+  await w.waitFor('button', 'Bot threads', { in: { role: 'tree', name: 'Bots and threads' } });
   const heading = await w.read('button', 'Bot threads', { in: { role: 'tree', name: 'Bots and threads' } });
   if (!heading.states.expanded) await w.click('button', 'Bot threads', { in: { role: 'tree', name: 'Bots and threads' } });
   const [first, second] = [a, b].sort();
+  await w.waitFor('button', `Thread ${first} and ${second}`, { in: { role: 'tree', name: 'Bots and threads' } });
   await w.click('button', `Thread ${first} and ${second}`, { in: { role: 'tree', name: 'Bots and threads' } });
   await w.waitFor('button', 'Bridge actions');
 }
