@@ -227,12 +227,12 @@ const botEditor = { id: 'ui-shell-bot-editor-target', title: 'ui-shell R1, R6 an
   } finally { saveJson(kit, 'ui-shell-bot-editor-target', ev); }
 } };
 
-const chatLinks = { id: 'ui-shell-chat-file-link-targets', title: 'ui-shell R3, R6, R7 and app-pairing R9: a chat file link outside harness data but inside VM user home targets the VM editor; authored vscode links invoke nothing and a web link targets only the browser; capture only, never launch programs', run: async (kit) => {
+const chatLinks = { id: 'ui-shell-chat-file-link-targets', title: 'ui-shell R3, R6, R7, R9 and app-pairing R9: authored and auto-linked chat file paths outside harness data but inside VM user home target the VM editor; authored vscode links invoke nothing and a web link targets only the browser; capture only, never launch programs', run: async (kit) => {
   const ev = { catches: 'narrowed data-home file boundary; wrong VM editor target; authored editor scheme bypass; app navigation or OS launch', commands: [], steps: {}, captureOnly: true };
   try {
     const bot = 'olinks';
     const editor = 'vscode://vscode-remote/ssh-remote+myharness-ssh/home/myharness-user/projects/Blocked.md';
-    const text = `MOCK_REPLY\n[Release file](file:///home/myharness-user/projects/Release%20note.md)\n\n[Authored editor](${editor})\n\n[Example website](https://example.invalid/proof)`;
+    const text = `MOCK_REPLY\n[Release file](file:///home/myharness-user/projects/Release%20note.md)\n\nPaths /home/myharness-user/projects/Absolute.md and \`~/projects/Tilde note.md\`.\n\n[Authored editor](${editor})\n\n[Example website](https://example.invalid/proof)`;
     const seeded = await seedChat(kit, bot, [text], ev); ev.session = seeded.sid;
     await withNativeTargets(kit, 'ui-shell-chat-file-link-targets', async (targets) => {
       await windowStep(kit, ev, 'ui-shell-chat-file-link-targets', async (w) => {
@@ -243,14 +243,27 @@ const chatLinks = { id: 'ui-shell-chat-file-link-targets', title: 'ui-shell R3, 
         assert.deepEqual(ev.steps.file, [
           {kind:'openExternal', url:'vscode://vscode-remote/ssh-remote+myharness-ssh/home/myharness-user/projects/Release%20note.md'},
         ], 'file URLs use the VM user-home boundary, not just harness data home');
+        ev.steps.autoLinks = [];
+        for (const [label, url] of [
+          ['/home/myharness-user/projects/Absolute.md', 'vscode://vscode-remote/ssh-remote+myharness-ssh/home/myharness-user/projects/Absolute.md'],
+          ['~/projects/Tilde note.md', 'vscode://vscode-remote/ssh-remote+myharness-ssh/home/myharness-user/projects/Tilde%20note.md'],
+        ]) {
+          assert.equal((await w.tree()).filter((n) => n.role === 'link' && n.name === label).length, 1, `one R9 auto-link for ${label}`);
+          await w.click('link', label, scope);
+          const expected = [...ev.steps.file, ...ev.steps.autoLinks, {kind:'openExternal', url}];
+          const observed = await until('the auto-linked file target', async () => { const found = targets(); return found.length >= expected.length ? found : null; }, {timeout:20000, every:100});
+          assert.deepEqual(observed, expected, 'auto-links use the same VM editor boundary');
+          ev.steps.autoLinks.push({kind:'openExternal', url});
+        }
+        const allowed = [...ev.steps.file, ...ev.steps.autoLinks];
         await w.click('link', 'Authored editor', scope); await w.ready();
         await new Promise((r) => setTimeout(r, 300));
         ev.steps.blocked = targets();
-        assert.deepEqual(ev.steps.blocked, ev.steps.file, 'an authored vscode scheme requests no program or editor');
+        assert.deepEqual(ev.steps.blocked, allowed, 'an authored vscode scheme requests no program or editor');
         assert.equal(await w.eval('location.href'), location, 'blocked links never navigate the app');
         await w.click('link', 'Example website', scope);
         ev.steps.web = await until('the captured web target', async () => { const found = targets(); return found.length > ev.steps.blocked.length ? found : null; });
-        assert.deepEqual(ev.steps.web, [...ev.steps.file, {kind:'openExternal', url:'https://example.invalid/proof'}], 'HTTP(S) uses only the browser handoff');
+        assert.deepEqual(ev.steps.web, [...allowed, {kind:'openExternal', url:'https://example.invalid/proof'}], 'HTTP(S) uses only the browser handoff');
         assert.equal(await w.eval('location.href'), location, 'web handoff never navigates the app');
         assert.deepEqual((await detail(kit, bot, seeded.sid)).messages, seeded.messages, 'link clicks change no conversation');
       });
