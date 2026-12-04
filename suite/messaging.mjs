@@ -9,7 +9,10 @@ import { botSends, cliOk, detail, firstEngine, lastUserText, mockBot, newSession
 
 const A = 'ma'; const B = 'mb'; const TEAM = 'mt';
 const pair = (kit) => join(kit.home, 'bridges', `${A}--${B}`);
-const link = (kit) => (existsSync(join(pair(kit), 'link.toml')) ? readFileSync(join(pair(kit), 'link.toml'), 'utf8') : null);
+const link = (kit) => {
+  try { return readFileSync(join(pair(kit), 'link.toml'), 'utf8'); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; return null; }
+};
 const logLines = (kit) => (existsSync(join(pair(kit), 'log.jsonl')) ? readFileSync(join(pair(kit), 'log.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
 // requests that carried a framed message from A with this body to a model (messaging R5 framing), not A's own tool call
 const framedSeen = async (kit, body) => (await kit.mock.requests()).filter((r) => { const u = lastUserText(r); return u.includes(`[from ${A}`) && u.includes(body) && !u.includes('MOCK_TOOL'); });
