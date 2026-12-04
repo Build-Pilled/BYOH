@@ -309,6 +309,15 @@ export async function openChat(w, bot, sid) {
   await w.click('treeitem', `Bot ${bot}`); await w.ready();
   const row = await w.read('treeitem', `Bot ${bot}`);
   if (!row.states.expanded) await w.click('button', 'Show sessions', { in: { role: 'treeitem', name: `Bot ${bot}` } });
+  await until('session row or its expanded unfiled list', async () => {
+    if ((await w.tree()).some((n) => n.role === 'treeitem' && n.name === `Session ${bot}/${sid}`)) return true;
+    const opts = { in: { role: 'region', name: `Bot ${bot}` } };
+    try {
+      const more = await w.read('treeitem', /^Show all \d+ sessions?$/, opts);
+      await w.click('treeitem', more.name, opts);
+    } catch (error) { if (!error.message.startsWith('no treeitem ')) throw error; }
+    return false;
+  }, { timeout: 20000, every: 100 });
   await w.waitFor('treeitem', `Session ${bot}/${sid}`); await w.click('treeitem', `Session ${bot}/${sid}`);
   await w.waitFor('region', `Conversation ${bot}/${sid}`);
   await w.waitFor('textbox', 'Message');
@@ -338,4 +347,18 @@ export function layoutSelector(kit, layout) {
   }
   assert.ok(target.role && target.name, 'mapping needs role/name or a selector');
   return `[role=${JSON.stringify(target.role)}][aria-label=${JSON.stringify(target.name)}]`;
+}
+
+// Exact-session Rename shared by the title observations.
+export async function renameSession(w, bot, sid, title, confirm) {
+  assert.equal((await w.tree()).filter((n) => n.role === 'region' && n.name === `Bot ${bot}`).length, 1, 'one named bot action scope');
+  const oBot = { in: { role: 'region', name: `Bot ${bot}` } };
+  if (!(await w.read('treeitem', `Bot ${bot}`)).states.expanded) await w.click('button', 'Show sessions', oBot);
+  await w.waitFor('treeitem', `Session ${bot}/${sid}`);
+  await w.hover('treeitem', `Session ${bot}/${sid}`);
+  await w.waitFor('button', 'Session actions', { in: { role: 'treeitem', name: `Session ${bot}/${sid}` } });
+  await w.click('button', 'Session actions', { in: { role: 'treeitem', name: `Session ${bot}/${sid}` } }); await w.click('menuitem', 'Rename');
+  await w.waitFor('dialog', 'Rename session'); const o = { in: { role: 'dialog', name: 'Rename session' } };
+  await w.fill('textbox', 'Title', title, o); await w.click('button', confirm ? 'OK' : 'Cancel', o);
+  await w.waitFor('dialog', 'Rename session', { gone: true });
 }

@@ -5,8 +5,8 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
-import { cliOk, detail, firstEngine, lastUserText, liveSessions, mockBot, newSession, restartDaemon, saveJson, sessionIds, setBotField, sleep, treeDiff, treeState,
-  until } from './lib.mjs';
+import { cliOk, detail, firstEngine, lastUserText, liveSessions, mockBot, newSession, openChat, renameSession, restartDaemon, saveJson, sessionIds, setBotField, sleep, treeDiff, treeState,
+  until, windowStep } from './lib.mjs';
 
 const QUIET = 8000;
 const TOOL = { pi: ['bash', (c) => ({ command: c })], claude: ['Bash', (c) => ({ command: c, description: 'sessions workspace check' })] };
@@ -116,4 +116,47 @@ const deleteRemovesOwn = { id: 'sessions-delete-removes-only-its-own', title: 's
   } finally { saveJson(kit, 'sessions-delete-removes-only-its-own', ev); }
 } };
 
-export default { section: 'sessions', cases: [continueAcrossRestart, deleteRemovesOwn] };
+// Title derivation does not prescribe a fixed length or truncation policy.
+const firstPersonTitle = { id: 'sessions-first-person-message-title', title: 'sessions R1: the first person message names a default session and its row, while creation and Rename titles are preserved', run: async (kit) => {
+  const bot = 'stitles', ev = { catches: 'default title never updated, unrelated title, stale row or a previously chosen title overwritten', commands: [], steps: {} };
+  const listing = async () => { const r = await kit.api('GET', `/bots/${bot}/sessions`); assert.equal(r.status, 200); return r.json.sessions; };
+  try {
+    await mockBot(kit, bot, firstEngine(kit), ev.commands);
+    await windowStep(kit, ev, 'sessions-first-person-message-title', async (w) => {
+      await w.viewport(); await w.waitFor('treeitem', `Bot ${bot}`); await w.waitFor('textbox', 'Message');
+      const create = async () => {
+        const before = new Set((await listing()).map((s) => s.id));
+        await w.hover('treeitem', `Bot ${bot}`);
+        await w.waitFor('button', 'New session', { in: { role: 'region', name: `Bot ${bot}` } });
+        await w.click('button', 'New session', { in: { role: 'region', name: `Bot ${bot}` } });
+        const added = await until('one new person session', async () => { const xs = (await listing()).filter((s) => !before.has(s.id)); return xs.length ? xs : null; });
+        assert.equal(added.length, 1); const s = added[0]; assert.equal(s.origin, 'person'); assert.equal(s.title, 'New session');
+        await openChat(w, bot, s.id); return s.id;
+      };
+      const send = async (sid, text) => {
+        await w.fill('textbox', 'Message', text); await w.waitFor('button', 'Send', { state: 'disabled=false' }); await w.click('button', 'Send');
+        return until('first message in persisted conversation', async () => { const d = await detail(kit, bot, sid); return d.messages.some((m) => m.role === 'user' && m.text.includes(text)) ? d : null; });
+      };
+      const visible = async (sid, title) => until('persisted title in its exact row', async () => (await w.read('treeitem', `Session ${bot}/${sid}`)).text.includes(title));
+      const sid = await create(), line = 'A person gives this conversation its name using a distinctive long first line without choosing a fixed cut-off';
+      const after = await send(sid, `${line}\nThis second line is not the title.`);
+      const title = after.session.title; ev.steps.automatic = { id: sid, firstLine: line, title }; assert.notEqual(title, 'New session');
+      const prefix = title.replace(/(?:\.{3}|…)$/u, '').trim();
+      assert.ok(prefix && line.startsWith(prefix), 'title is the first message line or its prefix');
+      await visible(sid, title);
+      const named = await create(), kept = 'Keep this chosen title'; assert.equal((await detail(kit, bot, named)).messages.length, 0);
+      await renameSession(w, bot, named, kept, true);
+      await until('Rename saved before first message', async () => (await detail(kit, bot, named)).session.title === kept);
+      const retained = await send(named, 'This message must not replace the chosen title');
+      assert.equal(retained.session.title, kept); assert.equal(retained.session.id, named); await visible(named, kept);
+      ev.steps.renamed = { id: named, title: retained.session.title };
+      const createdTitle = 'Chosen at creation', createdId = await newSession(kit, bot, createdTitle, ev.commands);
+      await openChat(w, bot, createdId); assert.equal((await detail(kit, bot, createdId)).messages.length, 0);
+      const created = await send(createdId, 'This first message must not replace a creation title');
+      assert.equal(created.session.title, createdTitle); assert.equal(created.session.id, createdId); await visible(createdId, createdTitle);
+      ev.steps.creationTitle = { id: createdId, title: created.session.title };
+    });
+  } finally { saveJson(kit, 'sessions-first-person-message-title', ev); }
+} };
+
+export default { section: 'sessions', cases: [continueAcrossRestart, deleteRemovesOwn, firstPersonTitle] };

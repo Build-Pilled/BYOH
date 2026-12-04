@@ -15,6 +15,10 @@ owns fork semantics. [Session tidy](session-tidy.md) is a distinct disk archive.
   and `folder` and returns persisted metadata with a new UUID. Default title
   is `New session`; origin is `person`. `myharness new <bot> [--folder F]
   [--title T]` prints the full UUID. Creating a session does not start a model.
+  A session whose title is still the default `New session` takes a title from
+  the text of the first person message sent to it (for example its first
+  non-blank line, shortened). A title set earlier, at creation or by Rename,
+  is never replaced.
 - **R2 — Metadata.** `bots/<bot>/sessions/<uuid>.json` records `id`, `title`,
   `file` (native transcript filename/path or null), `folder` (string/null),
   `origin` (`person`, `bot`, `routine`, `fork`), `created`, `last_turn`,
@@ -154,4 +158,4 @@ An unselected conversation says to choose a session; it is not a send target.
 | **T2 — Engine change with or without a live process** | A session has a recorded native engine; configuration selects a different engine | Read the old conversation, then deliver new input before/after its old process exits | Configuration change does not stop the live process; further input stays on its recorded engine (R6). Keep reading with that engine; never resume an incompatible native transcript. Once the old process exits, resolve new input to a new-UUID continuation preserving title/origin/folder/routine/reply address; after continuation the old view is read-only (R6; [engine contract](engine-contract.md) R1). |
 | **T3 — Colliding or hidden prefixes** | Sessions of one bot share id prefixes or titles, including archived siblings | Print ids or resolve an ambiguous prefix | Printed prefixes lengthen to distinguish every session, including archived rows. Ambiguity requires a longer id, never an arbitrary newest selection or mutation; exact UUID still wins (R4, E1). |
 
-Proof: `suite/sessions.mjs` checks: after a daemon restart the sessions, titles, transcript and latest session are unchanged and a new turn continues without replay; each session has its own workspace; an idle engine exits while sessions stay; deleting a session removes its own files and changes nothing else. Evidence: JSON.
+Proof: `suite/sessions.mjs` checks: after a daemon restart the sessions, titles, transcript and latest session are unchanged and a new turn continues without replay; each session has its own workspace; an idle engine exits while sessions stay; deleting a session removes its own files and changes nothing else. The window case sends a first person message, reads the derived title in metadata and its exact row, and confirms that titles chosen at creation or by Rename before the first message are preserved. Evidence: JSON and PNG.

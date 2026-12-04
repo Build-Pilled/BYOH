@@ -55,6 +55,7 @@ archive is a visibility flag, not deletion or [session tidy](session-tidy.md).
 Every session row/finder result is scoped as `Session <bot>/<sid>`. Folder scopes
 are `Folder <bot>/<name>`; same titles never become ambiguous test selectors.
 Shared shell owns New session and bots; this section owns New folder and rows.
+A menu item that opens a confirmation dialog carries an ellipsis (`…`).
 
 | Role | Accessible name | Scope, action and observable state |
 | --- | --- | --- |
@@ -73,9 +74,9 @@ Shared shell owns New session and bots; this section owns New folder and rows.
 | button | Open <bot>/<sid> | Finder result, within Session scope. |
 | button | Close | All sessions dialog only. |
 | menu | Session actions / Folder actions | Respective row; outside dismissal. |
-| menuitem | Copy thread ID / Rename / Archive / Unarchive / Delete | Session actions; applicable archive action only. |
+| menuitem | Copy thread ID / Rename / Archive / Unarchive / Delete… | Session actions; applicable archive action only. |
 | menuitem | Move to <name> / Remove from folder | Session actions, applicable targets only. |
-| menuitem | Rename / Delete | Folder actions. |
+| menuitem | Rename / Delete… | Folder actions. |
 | dialog | New folder / Rename folder | Individually named prompts; textbox Name, OK, Cancel. |
 | dialog | Rename session | textbox Title, OK, Cancel. |
 | textbox | Name / Title | Individually named within matching dialog. |
@@ -102,4 +103,4 @@ Shared shell owns New session and bots; this section owns New folder and rows.
 | **T3 — Find archived or matching sessions** | Matching titles, duplicate titles and archives | Use All sessions filters or global search | Finder is bot-local, case-insensitive title search with origin/archive filters; results open exact UUIDs. Global search replaces ordinary navigation and includes soft archives under its own rules, without sending the query (R3; [search](search.md) R1–R4). |
 | **T4 — Row edits and soft archive** | Selected session and other sessions with retained transcripts | Rename/move/archive/unarchive, cancel/confirm deletion, or start a later person/bot/routine turn | Target exact identity; metadata edits persist without changing transcript/prompt/queue input. Archive hides from ordinary navigation but does not delete/stop it; turn start unarchives. Cancelled edits/confirmations write nothing; deleting the open session returns to unselected chat, never another send target (R4, R5, E3). |
 
-Proof: `suite/session-organization.mjs` opens Rename for the exact session UUID, confirms or cancels a title, compares stored session metadata/transcript and reads the resulting row title. Evidence: JSON and PNG.
+Proof: `suite/session-organization.mjs` opens Rename for the exact session UUID, confirms or cancels a title, compares stored session metadata/transcript and reads the resulting row title. The menu case inspects filed attention, unfiled idle and archived finder actions, including Archive versus Unarchive and exact menu names. The folder case creates and rejects a duplicate name, moves a session, creates a filed session, renames both memberships, removes one membership and deletes the folder while retaining both sessions and their transcripts. Evidence: JSON and PNG.
