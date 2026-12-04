@@ -14,6 +14,7 @@ from the pinned blueprint checkout, with no separate skill installation.
 | --- | --- |
 | `SKILL.md` | Instructions for the setup agent and permanent harness keeper, using this same kit. |
 | `kit.mjs` | CLI and library: one run directory, the daemon on a free port, the engines pointed at the mock, the app on a private virtual screen, cleanup. |
+| `native-targets.mjs`, `native-targets-main.cjs` | Run-owned native launch capture for the bot-menu and chat-link target cases. The real Electron app runs with OS handlers held and deterministic editor transport. |
 | `driver.mjs` | The window driver. Controls are found in Chromium's accessibility tree, clicks are hit-tested, input is real. |
 | `mock-model.mjs` | One server, two wire formats (OpenAI for Pi, Anthropic for Claude Code), one set of directives. Its header lists them. |
 | `fixtures/` | Two scripted replies for `MOCK_REPLY`: callouts and a table. |
@@ -112,3 +113,23 @@ symlink alias. For example, `export TMPDIR=$(mktemp -d /tmp/myharness-verify-XXX
 Keep `HOME` and `BYOH_KIT_CACHE` disposable too. After `down` and all runs finish,
 `rmdir "$TMPDIR"` removes that one directory only if it is empty. Keep evidence
 outside it; never remove other runs' directories by a name pattern.
+
+### Native target observations
+
+The two editor/link target cases temporarily launch the descriptor's actual
+Electron app entry through `native-targets.mjs`. This changes no descriptor key
+or kit command. The wrapper records `shell.openExternal`, `openPath` and
+`showItemInFolder` instead of calling an OS handler. The current editor transport
+adapter intercepts only the paired daemon's `POST /host/open-path` request in the
+app main process and supplies deterministic no-window/connected responses. It
+never discovers a real editor or invokes its CLI. Other app requests, renderer
+sandboxing and paired-origin authorization remain unchanged. If a builder changes
+the native editor transport, adapt this safety interceptor with it; the observed
+URI is still checked against the selected editor and SSH/path contract, not the
+transport's internal request sequence.
+
+Each case uses real role/name clicks and saves PNG, accessibility JSON and the
+recorded native effects. Raw transport observations are also retained in its
+`*-native-targets.json` log. These checks prove the requested targets and blocked
+authored schemes, not a successful browser/editor launch or real Mac integration.
+The wrapper is removed from the active app command after each observation.

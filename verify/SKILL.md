@@ -76,7 +76,10 @@ selection throughout the run; never omit a selected engine to hide a failure.
   disposable OS/harness homes, XDG directories, app profile and engine state;
   CLI, daemon and engines share the run's isolated engine directories.
 - Both real engine binaries can run against the kit's scripted model. The mock
-  replaces the provider only, not the engine, daemon, CLI or app. Never sign in
+  replaces the provider only, not the engine, daemon, CLI or app. Native-target
+  cases additionally hold OS launches and substitute editor-transport responses
+  through the kit’s [capture adapter](README.md#native-target-observations); they
+  still drive the real app and prove targets only. Never sign in
   inside a kit run or substitute a real provider. Stage-three real login is a
   separate user-authorized real-host smoke, not a mock verification step.
 - Use one active run per workspace. Never run the kit selftest beside a kit run.

@@ -1,4 +1,4 @@
-// ui-shell: window behaviour that the layout pack fixes, proved on the real app at the pack's window size (1280 x 795). Effect
+// ui-shell: prescribed window behaviour and native handoff targets, observed on the real app at 1280 x 795. Effect
 // first: the seeded session's transcript from the daemon, then the window, found by role and exact accessible name from the
 // Controls table. Geometry that has no role or name (the composer box, the transcript, the steps block and result panel) comes from
 // the same mapping JSON as the appearance checks (ui-specifications/checks/README.md, Mapping): the descriptor's `uiMap` names the
@@ -7,7 +7,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chatCase, cliOk, detail, durable, evidencePath, firstEngine, layoutSelector, mapped, mockBot, newSession, saveJson, until, windowStep } from './lib.mjs';
+import { chatCase, cliOk, detail, durable, evidencePath, firstEngine, layoutSelector, mapped, mockBot, newSession, openChat, saveJson, seedChat, until, windowStep } from './lib.mjs';
+
+import { editorTargets, withNativeTargets } from '../verify/native-targets.mjs';
 
 const TOL = 2;
 const near = (a, b, tol = TOL) => Math.abs(a - b) <= tol;
@@ -202,4 +204,58 @@ const botSettings = chatCase('ui-shell-bot-mark-opens-settings', 'ui-shell R1, C
   await w.waitFor('complementary', `Bot panel ${bot}`, { gone: true });
 });
 
-export default { section: 'ui-shell', cases: [growth, collapse, personBeforeReply, personOrder, copyCase('user', 'ocopyuser'), copyCase('assistant', 'ocopyreply'), scrollCase(false, 'ohold'), scrollCase(true, 'ofollow'), botSettings] };
+const botEditor = { id: 'ui-shell-bot-editor-target', title: 'ui-shell R1, R6 and app-pairing R9: the bot menu Open in VS Code requests that bot folder through the VM SSH name; capture the target without opening an editor', run: async (kit) => {
+  const ev = { catches: 'wrong bot folder, VM user/data home or SSH name; accidental OS handoff', commands: [], steps: {}, captureOnly: true };
+  try {
+    const bot = 'oeditor'; const seeded = await seedChat(kit, bot, ['MOCK_REPLY\nEditor target observation'], ev); ev.session = seeded.sid;
+    await withNativeTargets(kit, 'ui-shell-bot-editor-target', async (targets) => {
+      await windowStep(kit, ev, 'ui-shell-bot-editor-target', async (w) => {
+        await openChat(w, bot, seeded.sid);
+        await w.hover('treeitem', `Bot ${bot}`);
+        await w.waitFor('button', `Actions for ${bot}`, { in: { role: 'region', name: `Bot ${bot}` } });
+        await w.click('button', `Actions for ${bot}`, { in: { role: 'region', name: `Bot ${bot}` } });
+        await w.click('menuitem', 'Open in VS Code');
+        ev.steps.targets = await editorTargets(targets);
+        const path = `/home/myharness-user/.myharness-home/bots/${bot}`;
+        assert.deepEqual(ev.steps.targets, [
+          {kind:'openExternal', url:`vscode://vscode-remote/ssh-remote+myharness-ssh${path}`},
+        ], 'the menu targets this bot on the one prescribed VM SSH connection');
+        await w.waitFor('region', `Conversation ${bot}/${seeded.sid}`);
+        assert.deepEqual((await detail(kit, bot, seeded.sid)).messages, seeded.messages, 'editor handoff changes no conversation');
+      });
+    });
+  } finally { saveJson(kit, 'ui-shell-bot-editor-target', ev); }
+} };
+
+const chatLinks = { id: 'ui-shell-chat-file-link-targets', title: 'ui-shell R3, R6, R7 and app-pairing R9: a chat file link outside harness data but inside VM user home targets the VM editor; authored vscode links invoke nothing and a web link targets only the browser; capture only, never launch programs', run: async (kit) => {
+  const ev = { catches: 'narrowed data-home file boundary; wrong VM editor target; authored editor scheme bypass; app navigation or OS launch', commands: [], steps: {}, captureOnly: true };
+  try {
+    const bot = 'olinks';
+    const editor = 'vscode://vscode-remote/ssh-remote+myharness-ssh/home/myharness-user/projects/Blocked.md';
+    const text = `MOCK_REPLY\n[Release file](file:///home/myharness-user/projects/Release%20note.md)\n\n[Authored editor](${editor})\n\n[Example website](https://example.invalid/proof)`;
+    const seeded = await seedChat(kit, bot, [text], ev); ev.session = seeded.sid;
+    await withNativeTargets(kit, 'ui-shell-chat-file-link-targets', async (targets) => {
+      await windowStep(kit, ev, 'ui-shell-chat-file-link-targets', async (w) => {
+        await openChat(w, bot, seeded.sid); const location = await w.eval('location.href');
+        const scope = { in: { role: 'region', name: `Conversation ${bot}/${seeded.sid}` } };
+        await w.click('link', 'Release file', scope);
+        ev.steps.file = await editorTargets(targets);
+        assert.deepEqual(ev.steps.file, [
+          {kind:'openExternal', url:'vscode://vscode-remote/ssh-remote+myharness-ssh/home/myharness-user/projects/Release%20note.md'},
+        ], 'file URLs use the VM user-home boundary, not just harness data home');
+        await w.click('link', 'Authored editor', scope); await w.ready();
+        await new Promise((r) => setTimeout(r, 300));
+        ev.steps.blocked = targets();
+        assert.deepEqual(ev.steps.blocked, ev.steps.file, 'an authored vscode scheme requests no program or editor');
+        assert.equal(await w.eval('location.href'), location, 'blocked links never navigate the app');
+        await w.click('link', 'Example website', scope);
+        ev.steps.web = await until('the captured web target', async () => { const found = targets(); return found.length > ev.steps.blocked.length ? found : null; });
+        assert.deepEqual(ev.steps.web, [...ev.steps.file, {kind:'openExternal', url:'https://example.invalid/proof'}], 'HTTP(S) uses only the browser handoff');
+        assert.equal(await w.eval('location.href'), location, 'web handoff never navigates the app');
+        assert.deepEqual((await detail(kit, bot, seeded.sid)).messages, seeded.messages, 'link clicks change no conversation');
+      });
+    });
+  } finally { saveJson(kit, 'ui-shell-chat-file-link-targets', ev); }
+} };
+
+export default { section: 'ui-shell', cases: [growth, collapse, personBeforeReply, personOrder, copyCase('user', 'ocopyuser'), copyCase('assistant', 'ocopyreply'), scrollCase(false, 'ohold'), scrollCase(true, 'ofollow'), botSettings, botEditor, chatLinks] };
