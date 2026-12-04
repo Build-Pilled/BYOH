@@ -119,7 +119,7 @@ export async function connect({ port, urlPrefix = '', timeout = 20000 }) {
   const textOf = async (n) => (await send('Runtime.callFunctionOn', { objectId: await objectOf(n.backendDOMNodeId), functionDeclaration: 'function () { return this.innerText ?? this.textContent ?? ""; }', returnByValue: true })).result.value;
   const shotTo = async (file, clip) => { const { data } = await send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip: { x: clip.x, y: clip.y, width: clip.w, height: clip.h, scale: 1 } } : {}) }); writeFileSync(file, Buffer.from(data, 'base64')); return file; };
   const textRect = async (n) => (await send('Runtime.callFunctionOn', { objectId: await objectOf(n.backendDOMNodeId), returnByValue: true, functionDeclaration: `function () {
-    this.scrollIntoView({ block: 'center' }); const g = document.createRange(); g.selectNodeContents(this);
+    (this.nodeType === 1 ? this : this.parentElement).scrollIntoView({ block: 'center' }); const g = document.createRange(); g.selectNodeContents(this);
     const rs = [...g.getClientRects()].filter((r) => r.width && r.height); return rs.length ? { l: rs[0].left, t: rs[0].top + rs[0].height / 2, r: rs.at(-1).right, b: rs.at(-1).top + rs.at(-1).height / 2 } : null; }` })).result.value;
 
   let mediaScheme = 'dark', reducedMotion = null;   // motion is emulated only once motion() has been called
@@ -221,6 +221,24 @@ export async function connect({ port, urlPrefix = '', timeout = 20000 }) {
       data.unsupported=data.texts.filter(t=>t.unsupportedEffect||(t.needsBackground&&!t.backgroundCapture)).map(t=>t.path);
     },
     onConsoleError: (f) => errorHooks.push(f), onCrash: (f) => crashHooks.push(f),
+    async attachFiles(files, container) {
+      const root = await rootOf(container);
+      const r = await send('Runtime.callFunctionOn', {objectId:await objectOf(root), functionDeclaration:'function () { const xs=this.querySelectorAll("input[type=file]"); if(xs.length!==1)throw new Error("expected one file input in scope"); return xs[0]; }'});
+      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+      await send('DOM.setFileInputFiles', {files, objectId:r.result.objectId});
+    },
+    async drag(from, to) {
+      const a = await point(await one(from.role, from.name, from.in));
+      const b = await box(await one(to.role, to.name, to.in));
+      await mouse('mouseMoved', a.cx, a.cy);
+      await mouse('mousePressed', a.cx, a.cy, {button:'left', buttons:1, clickCount:1});
+      try {
+        for (let i=1;i<=24;i++) {
+          await mouse('mouseMoved', a.cx+(b.cx-a.cx)*i/24, a.cy+(b.cy-a.cy)*i/24, {button:'left',buttons:1});
+          await sleep(20);
+        }
+      } finally { await mouse('mouseReleased', b.cx, b.cy, {button:'left',buttons:0,clickCount:1}); }
+    },
     click: async (role, name, o = {}) => tap(await one(role, name, o.in)),
     hover: async (role, name, o = {}) => { const { cx, cy } = await point(await one(role, name, o.in)); await mouse('mouseMoved', cx, cy); },
     async fill(role, name, value, o = {}) { await tap(await one(role, name, o.in)); if (!o.append) await key('Mod+A'); if (value === '' && !o.append) await key('Backspace'); else await send('Input.insertText', { text: value }); },
@@ -248,8 +266,8 @@ export async function connect({ port, urlPrefix = '', timeout = 20000 }) {
       return out;
     },
     async shot(file, role, name, o = {}) { await show(); return shotTo(file, role ? await box(await one(role, name, o.in)) : undefined); },
-    async select(role, name, endRole, endName) {
-      const a = await textRect(await one(role, name)); const z = endRole ? await textRect(await one(endRole, endName)) : a;
+    async select(role, name, endRole, endName, o = {}) {
+      const a = await textRect(await one(role, name, o.in)); const z = endRole ? await textRect(await one(endRole, endName, o.in)) : a;
       if (!a || !z) throw new Error(`no visible text in ${role} ${JSON.stringify(String(name))}`);
       await show(); await mouse('mouseMoved', a.l, a.t); await mouse('mousePressed', a.l, a.t, { button: 'left', buttons: 1, clickCount: 1 });
       await mouse('mouseMoved', z.r + 1, z.b, { button: 'left', buttons: 1 }); await mouse('mouseReleased', z.r + 1, z.b, { button: 'left', buttons: 0, clickCount: 1 });

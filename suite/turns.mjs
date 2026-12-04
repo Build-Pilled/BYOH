@@ -1,3 +1,4 @@
+import { openChat, seedChat, windowStep } from './lib.mjs';
 // turns: the cases of the follow-up queue and the stopped-say and CLI-say rules.
 // Each `-model-` case follows one path through the section's states step by step. Effect first: outbound items and what the model received, read through
 // owner session detail (turns R5) and the mock.
@@ -386,5 +387,19 @@ function windowSteer(queued, bot) { return chatCase(`turns-window-${queued ? 'qu
   await w.waitFor('region', `Message ${person.entry}`);
 }); }
 
+
+const thinkingSeconds = {id:'turns-thinking-seconds-increase',title:'turns R1: Thinking elapsed seconds increase while a reply is held and disappear when it settles; no animation judgement',run:async kit=>{
+ const ev={commands:[],steps:{}};const bot='othinking';let sid;
+ try{({sid}=await seedChat(kit,bot,['thinking baseline'],ev));
+ await windowStep(kit,ev,'turns-thinking-seconds-increase',async w=>{
+  await openChat(w,bot,sid);await w.fill('textbox','Message','thinking observation\nMOCK_SLOW 12000');await w.click('button','Send');
+  const elapsed=async()=>{const t=(await w.read('region',`Conversation ${bot}/${sid}`)).text;const m=/Thinking…\s*(?:(\d+)m\s*)?(\d+)s/.exec(t);return m?Number(m[1]??0)*60+Number(m[2]):null;};
+  ev.steps.first=await until('visible Thinking seconds',async()=>{const n=await elapsed();return n===null?null:{seconds:n};},{timeout:15000,every:100});
+  ev.steps.later=await until('Thinking seconds increase',async()=>{const n=await elapsed();return n!==null&&n>ev.steps.first.seconds?{seconds:n}:null;},{timeout:8000,every:100});
+  await until('thinking turn settled',async()=>!(await running(kit,bot,sid)),{timeout:30000,every:100});
+  await until('Thinking placeholder gone',async()=>(await elapsed())===null,{timeout:10000,every:100});
+ });}finally{if(sid)await kit.api('POST',`/sessions/${bot}/${sid}/abort`);saveJson(kit,'turns-thinking-seconds-increase',ev);}
+}};
+
 export default { section: 'turns', cases: [failKeepsFollowUp, editRelease('cancel'), editRelease('save'), editRelease('delete'), terminalHolds, stoppedSay('pi'), stoppedSay('claude'), cliSayLeavesPaused,
-  restartKeepsQueue, repeatedIdOnce, raceOneWinner, startupFailureRetry, appOutboxConfined, windowSteer(false, 'osteer'), windowSteer(true, 'oqsteer')] };
+  restartKeepsQueue, repeatedIdOnce, raceOneWinner, startupFailureRetry, appOutboxConfined, windowSteer(false, 'osteer'), windowSteer(true, 'oqsteer'), thinkingSeconds] };

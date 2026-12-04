@@ -50,6 +50,9 @@ forwarded as a bot reply. [Teams](teams.md) determines implicit reach;
   `[from <bot-id> · <JSON-quoted sender-session-title>]` then newline and body;
   the model sees it as another bot, not the person. Only an explicit message
   makes an entry: the end of a turn, an abort or an error never does.
+  Successful outgoing exchanges show a button `Sent to <recipient display name>`;
+  incoming bot exchanges show `<sender display name> replied`. Clicking opens the
+  exact other bot/session and targets that exchange, without sending another message.
 - **R6 — Pickup and failure.** Accept bot inputs durably in the recipient's
   incoming queue before native dispatch, deduplicating the bridge id across
   continuation lineage. Owner session detail lists that queue as `incoming`,
@@ -162,6 +165,7 @@ Control names below are fixed by this spec.
 
 | Role | Accessible name | Scope, action and observable state |
 | --- | --- | --- |
+| button | Sent to <recipient display name> / <sender display name> replied | Conversation exchange; opens the exact other bot/session and targets that exchange without resending. |
 | button | Connect two bots | + on the Bot threads sidebar section header, including empty state; opens dialog. |
 | button | Thread <a> and <b> | Bot threads sidebar row; opens its combined conversation. |
 | dialog | Connect two bots | Has bot ids, optional note, validation errors. |
@@ -206,4 +210,4 @@ can still show the retained log plus “not connected”; it is not an active li
 | **T5 — Live or missing continuation** | A reply route follows continuation lineage, or the continuation target is missing | Resolve the old address | Follow live lineage; a missing continuation leaves the old session readable but never silently resumes it on an incompatible engine. In the old session view, state the target is gone and offer New session; do not loop through broken chains (R3; [sessions](sessions.md) R6, E3). |
 | **T6 — Reply address across continuation** | A recipient session exchanged messages with the sender, including a person-created fork | Reply explicitly after compatible continuation lineage changes or after the old process exits and the configured engine changes | Existing exchange permits that reply target; engine changes use a new UUID preserving title/reply address, not incompatible native resume (R2; [sessions](sessions.md) R6). |
 
-Proof: `suite/messaging.mjs` checks: a first message between led teammates creates a bridge listed in the Bot threads sidebar and that survives the member leaving the team; disconnecting removes `link.toml`, keeps `log.jsonl` and ends the reach; a turn ending in plain text, a model error or an abort sends nothing back and adds no log entry; a message to a recipient that cannot start stays pending with its error, tells the sender, and is delivered once at the next start after the fix. Evidence: JSON.
+Proof: `suite/messaging.mjs` checks: a first message between led teammates creates a bridge listed in the Bot threads sidebar and that survives the member leaving the team; disconnecting removes `link.toml`, keeps `log.jsonl` and ends the reach; a turn ending in plain text, a model error or an abort sends nothing back and adds no log entry; a message to a recipient that cannot start stays pending with its error, tells the sender, and is delivered once at the next start after the fix. Evidence: JSON. The window case follows Sent to and replied buttons to the exact other bot/session, reads the targeted exchange text and checks that the bridge log gains no message. Evidence: JSON and PNG.

@@ -1,3 +1,4 @@
+
 // Catches repeated model labels, missing first labels or labels leaking onto person messages.
 import assert from 'node:assert/strict';
 import { chatCase, detail, until } from './lib.mjs';
@@ -11,4 +12,14 @@ const cases = [false, true].map((reload) => chatCase(`reply-details-model-label-
   const first = await w.read('group', labels[0].name, { in: { role: 'region', name: `Message ${replies[0].entry}` } }); assert.equal(first.name, labels[0].name);
   const before = await detail(kit, bot, sid); assert.deepEqual(before.messages, messages, 'rendering/reload does not rewrite stored details');
 }));
-export default { section: 'reply-details', cases };
+
+const contextCount = chatCase('reply-details-context-used', 'reply-details R1, R4, R5, Controls: context is a named used-token count with the stored reply value and signed change, not a stray number', 'unlabelled, invented or miscomputed context count', 'ocontext', ['MOCK_USAGE 8400\nMOCK_REPLY\nFirst context reply','MOCK_USAGE 10000\nMOCK_REPLY\nSecond context reply'], async(kit,w,{bot,sid,messages},ev)=>{
+ const replies=messages.filter(m=>m.role==='assistant');assert.equal(replies.length,2);
+ const expected=['Context 8.4k','Context 10k (+1.6k)'];
+ ev.steps.groups=(await w.tree()).filter(n=>n.role==='group'&&n.name.startsWith('Context '));
+ assert.equal(ev.steps.groups.length,2,'two named Context groups');
+ for(let i=0;i<2;i++)await w.read('group',expected[i],{in:{role:'region',name:`Message ${replies[i].entry}`}});
+ assert.deepEqual((await detail(kit,bot,sid)).messages,messages,'reading context rewrites nothing');
+});
+
+export default { section: 'reply-details', cases: [...cases, contextCount] };

@@ -1,3 +1,4 @@
+import { openChat, windowStep } from './lib.mjs';
 // compaction: the model-found case of a compaction that only ends by finishing, Stop or failure. Effect first: what the
 // model's summarizer received (the mock), the compaction reply (compaction R1) and the terminal command's exit (terminal-chat R2).
 import assert from 'node:assert/strict';
@@ -81,4 +82,21 @@ const sendDuringCompaction = { id: 'compaction-send-queues-until-success', title
   } finally { saveJson(kit, 'compaction-send-queues-until-success', ev); }
 } };
 
-export default { section: 'compaction', cases: [terminalDuringCompaction, sendDuringCompaction] };
+
+const compactWindow={id:'compaction-visible-and-conversation-intact',title:'compaction R3, R5: a held compaction is visible in the conversation, then finishes with Context compacted while earlier readable messages remain intact',run:async kit=>{
+ const ev={commands:[],steps:{}};const bot='ocompact';
+ try{await mockBot(kit,bot,selectedEngines(kit)[0],ev.commands);const sid=await newSession(kit,bot,'Observed compaction',ev.commands);
+ for(const n of ['one','two','three','four','five'])await cliOk(kit,['say',bot,'--session',sid,`Visible compact ${n}\n${'filler words '.repeat(2500)}`],ev.commands,{timeout:300000});
+ const before=await detail(kit,bot,sid);
+ await windowStep(kit,ev,'compaction-visible-and-conversation-intact',async w=>{
+  await openChat(w,bot,sid);await w.fill('textbox','Message','/compact observed summary\nMOCK_SLOW 8000');await w.click('button','Send');
+  await until('visible compacting state',async()=>(await w.read('region',`Conversation ${bot}/${sid}`)).text.includes('Compacting…'),{timeout:15000,every:100});ev.steps.compacting=true;
+  await until('compact record in window',async()=>(await w.tree()).some(n=>n.name.startsWith('Context compacted')),{timeout:60000,every:100});
+  assert.equal((await w.tree()).filter(n=>n.role==='button'&&n.name==='Context compacted').length,1,'one exactly named Context compacted toggle');
+  const after=await detail(kit,bot,sid);for(const m of before.messages){const same=after.messages.find(x=>x.entry===m.entry);assert.ok(same,'earlier entry retained');assert.equal(same.text,m.text);}
+  const first=before.messages.find(m=>m.role==='assistant');await w.read('region',`Message ${first.entry}`);
+  await w.click('button','Context compacted');assert.equal(!!(await w.read('button','Context compacted')).states.expanded,true);ev.steps.retained=before.messages.length;
+ });}finally{saveJson(kit,'compaction-visible-and-conversation-intact',ev);}
+}};
+
+export default { section: 'compaction', cases: [terminalDuringCompaction, sendDuringCompaction, compactWindow] };

@@ -47,13 +47,18 @@ a look's presentation settings:
 | Section | Added observations |
 | --- | --- |
 | config-editors | Configuration opens collapsed; Routines entry expands only Routines, without changing conversation or saving |
-| ui-shell | Person shown before held reply; settled reading order; literal person/reply Copy with transient feedback; reading-position hold and bottom-follow |
-| session-organization | Rename persists without changing transcript; Cancel preserves metadata |
-| reply-details | One label for consecutive replies with the same recorded model; same after reload |
+| ui-shell | Person shown before held reply; settled reading order; literal person/reply Copy; reading-position hold/bottom-follow; bot settings mark; bot-menu and authored/auto-linked file/browser targets; attached image after Send |
+| session-organization | Rename/Cancel; applicable row-menu inventory; folder lifecycle; pointer drag into/out of folders |
+| reply-details | One model label for consecutive equal models and after reload; named used-context counts and change |
 | conversation-branching | Fork creates exactly one native-cut session without a model call/source write; Original session returns to its UUID |
-| turns | Busy Send is durable steer; Queue then Steer promotes exactly that item and delivers once |
+| turns | Busy Send is durable steer; Queue then Steer delivers once; Thinking seconds increase before settlement |
 | conversation-export | Saved long HTML scrolls with controls available; narrow view has no horizontal page overflow |
 | tools | All five destinations use main content, not a bot panel; collapse/expand and return preserve the conversation |
+| status | Active sessions opens its exact working UUID; Recent activity opens/closes its own modal |
+| messaging | Sent to/replied target the other bot/session and exchange without another message |
+| compaction | Visible in-progress state and retained earlier conversation after completion |
+| team-map | Pointer-drag membership between columns and retain it after reload |
+| annotations | Pointer-selected quote/comment is sent with literal user framing |
 
 Choice sections run only when chosen: omit `suite/conversation-export.mjs` from
 the loop when export is declined. The archive cases fetch/reuse the Electron
@@ -143,3 +148,11 @@ observed in a `finally`, so a failing case keeps what it saw up to the failure; 
 failure stays a failure. A case that is not run reports `NOT RUN:` with the
 reason; where it has something to record first (a missing
 engine pin), it writes that evidence directly before it stops.
+
+Programmatic window primitives retain the same role/name lookup: `drag(from, to)`
+uses trusted pointer movement between actual named bounds; `select` can scope a
+text range to one message. `attachFiles(files, container)` uses the browser CDP
+file-input protocol on the single native file input inside that named scope.
+It supplies run-owned fixture files, invokes normal change handling and never
+opens a native chooser; it is not OS clipboard/chooser integration proof. These
+are library helpers, not extra kit commands or descriptor fields.

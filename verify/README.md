@@ -133,3 +133,10 @@ recorded native effects. Raw transport observations are also retained in its
 `*-native-targets.json` log. These checks prove the requested targets and blocked
 authored schemes, not a successful browser/editor launch or real Mac integration.
 The wrapper is removed from the active app command after each observation.
+
+The programmatic driver also supports `drag(from, to)` over named controls, scoped
+text selection, and `attachFiles(files, container)` for a single standard browser
+file input within a named conversation. Drag/selection use real pointer events.
+File upload supplies only run-owned fixtures through CDP, never a native chooser
+or OS clipboard, and runs the normal input change handler. No additional kit CLI
+command or descriptor key is needed. `eval` remains capture-only for these actions.

@@ -1,3 +1,4 @@
+
 // Session titles are metadata, never instruction history. Catches wrong-row writes or saves on Cancel.
 import assert from 'node:assert/strict';
 import { chatCase, detail, newSession, openChat, renameSession as rename, until } from './lib.mjs';
@@ -100,4 +101,19 @@ const folderLifecycle = chatCase('session-organization-folder-lifecycle', 'sessi
   assert.deepEqual((await detail(kit, bot, sid)).messages, original); assert.deepEqual((await detail(kit, bot, fresh.id)).messages, freshMessages);
 });
 
-export default { section: 'session-organization', cases: [...cases, menuInventory, folderLifecycle] };
+
+const dragFolder=chatCase('session-organization-drag-in-and-out','session-organization R2, R5: pointer-drag a thread into a folder and onto an unfiled thread; only that membership changes and transcript remains intact','drag no-op, wrong UUID or moved transcript', 'odrag',['drag baseline'],async(kit,w,{bot,sid},ev)=>{
+ await kit.api('PUT',`/bots/${bot}/folders`,{folders:['Drag folder']});const anchor=await newSession(kit,bot,'Unfiled anchor',ev.commands);await openChat(w,bot,sid);
+ const before=await detail(kit,bot,sid);await w.waitFor('treeitem',`Folder ${bot}/Drag folder`);
+ await w.drag({role:'treeitem',name:`Session ${bot}/${sid}`},{role:'treeitem',name:`Folder ${bot}/Drag folder`});
+ await until('drag stored folder',async()=>(await detail(kit,bot,sid)).session.folder==='Drag folder');
+ await w.waitFor('treeitem',`Session ${bot}/${sid}`);
+ const more=(await w.tree()).find(n=>n.role==='treeitem'&&/^Show all /.test(n.name));if(more)await w.click('treeitem',more.name,{in:{role:'region',name:`Bot ${bot}`}});
+ await w.waitFor('treeitem',`Session ${bot}/${anchor}`);
+ await w.drag({role:'treeitem',name:`Session ${bot}/${sid}`},{role:'treeitem',name:`Session ${bot}/${anchor}`});
+ await until('drag stored unfiled',async()=>(await detail(kit,bot,sid)).session.folder===null);
+ assert.equal((await detail(kit,bot,anchor)).session.folder,null);assert.deepEqual((await detail(kit,bot,sid)).messages,before.messages);
+ ev.steps={sid,anchor,folder:'Drag folder',finalFolder:null};
+});
+
+export default { section: 'session-organization', cases: [...cases, menuInventory, folderLifecycle, dragFolder] };

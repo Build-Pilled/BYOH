@@ -1,3 +1,4 @@
+import { openChat } from './lib.mjs';
 // messaging: the model-found cases of bridges. A first message between led teammates leaves a bridge, which
 // keeps the two bots in reach after one leaves the team, until the person disconnects them in Bot threads (messaging R4,
 // teams E2). Effect first: the bridge files (messaging R5) and what each bot's model received; the window second.
@@ -173,4 +174,23 @@ const cannotStartSenderTold = { id: 'messaging-cannot-start-sender-told', title:
   }
 } };
 
-export default { section: 'messaging', cases: [firstMessageBridge, disconnectEndsReach, turnEndSendsNothing, unsentAtNextStart, cannotStartSenderTold] };
+
+const exchangeJumps={id:'messaging-sent-and-replied-jumps',title:'messaging R5, Controls: Sent to and replied open the exact other bot/session and exchange without resending',run:async kit=>{
+ const ev={commands:[],steps:{}};const a='ojumpa',b='ojumpb',engine=firstEngine(kit);
+ try{await mockBot(kit,a,engine,ev.commands);await mockBot(kit,b,engine,ev.commands);writeTeam(kit,'ojumpt',a,[b]);await cliOk(kit,['validate'],ev.commands);
+ const sid=await newSession(kit,a,'Jump source',ev.commands);await botSends(kit,a,sid,engine,{to:b,new_session:'Jump receiver',text:'Jump request'},ev.commands);
+ const target=await sessionTitled(kit,b,'Jump receiver');await until('receiver settled',async()=>!(await running(kit,b,target.id)));
+ await botSends(kit,b,target.id,engine,{to:a,session:sid,text:'Jump response'},ev.commands);
+ await until('reply settled at source',async()=>!(await running(kit,a,sid)));
+ await cliOk(kit,['say',a,'--session',sid,'MOCK_REPLY\nAfter the exchange'],ev.commands);
+ await windowStep(kit,ev,'messaging-sent-and-replied-jumps',async w=>{
+  for(const [label,text] of [[`Sent to ${b}`,'Jump request'],[`${b} replied`,'Jump response']]){
+   await openChat(w,a,sid);await w.waitFor('button',label);const before=pairLog(kit,a,b).length;
+   await w.click('button',label);await w.waitFor('region',`Conversation ${b}/${target.id}`);
+   const conversation=await w.read('region',`Conversation ${b}/${target.id}`);assert.ok(conversation.text.includes(text),'target exchange is visible');
+   assert.equal(pairLog(kit,a,b).length,before,'jump sends no message');ev.steps[label]={bot:b,session:target.id};
+  }
+ });}finally{saveJson(kit,'messaging-sent-and-replied-jumps',ev);}
+}};
+
+export default { section: 'messaging', cases: [firstMessageBridge, disconnectEndsReach, turnEndSendsNothing, unsentAtNextStart, cannotStartSenderTold, exchangeJumps] };

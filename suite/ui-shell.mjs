@@ -1,3 +1,4 @@
+
 // ui-shell: prescribed window behaviour and native handoff targets, observed on the real app at 1280 x 795. Effect
 // first: the seeded session's transcript from the daemon, then the window, found by role and exact accessible name from the
 // Controls table. Geometry that has no role or name (the composer box, the transcript, the steps block and result panel) comes from
@@ -5,7 +6,7 @@
 // file, and the entries with layout `composer`, `transcript`, `toolSteps` and `toolResult` locate those elements. Numbers are CSS px with a 2 px tolerance
 // (the layout pack's fixed class). Nothing here judges paint, so a case passes on any look.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chatCase, cliOk, detail, durable, evidencePath, firstEngine, layoutSelector, mapped, mockBot, newSession, openChat, saveJson, seedChat, until, windowStep } from './lib.mjs';
 
@@ -271,4 +272,18 @@ const chatLinks = { id: 'ui-shell-chat-file-link-targets', title: 'ui-shell R3, 
   } finally { saveJson(kit, 'ui-shell-chat-file-link-targets', ev); }
 } };
 
-export default { section: 'ui-shell', cases: [growth, collapse, personBeforeReply, personOrder, copyCase('user', 'ocopyuser'), copyCase('assistant', 'ocopyreply'), scrollCase(false, 'ohold'), scrollCase(true, 'ofollow'), botSettings, botEditor, chatLinks] };
+
+const imageAfterSend=chatCase('ui-shell-attached-image-after-send','ui-shell R8, Controls: an attached image previews, survives Send as a visible message image and opens Image without losing conversation','image discarded after send or empty thumbnail', 'oimage',['image baseline'],async(kit,w,{bot,sid},ev)=>{
+ const png='iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAmElEQVR4nO3QMREAIBDAsBeBRMTiCmRkoEP2Xmftc382OkBrgA7QGqADtAboAK0BOkBrgA7QGqADtAboAK0BOkBrgA7QGqADtAboAK0BOkBrgA7QGqADtAboAK0BOkBrgA7QGqADtAboAK0BOkBrgA7QGqADtAboAK0BOkBrgA7QGqADtAboAK0BOkBrgA7QGqADtAboAO0BwBjyDqkyVxgAAAAASUVORK5CYII=';
+ const file=evidencePath(kit,'sample.png');writeFileSync(file,Buffer.from(png,'base64'));
+ await w.attachFiles([file],{role:'region',name:`Conversation ${bot}/${sid}`});
+ await w.waitFor('button','Remove sample.png');
+ assert.equal((await w.tree()).filter(n=>n.role==='button'&&n.name==='View image 1').length,1,'numbered image preview');
+ await w.fill('textbox','Message','Image attached');await w.click('button','Send');
+ const sent=await until('image persisted in person message',async()=>{const d=ev.steps.lastDetail=await detail(kit,bot,sid);ev.steps.lastView=(await w.read('region',`Conversation ${bot}/${sid}`)).text;return d.messages.find(m=>m.role==='user'&&m.text==='Image attached');},{timeout:20000,every:200});ev.steps.entry=sent.entry;
+ await w.waitFor('region',`Message ${sent.entry}`);await w.click('button','View image 1',{in:{role:'region',name:`Message ${sent.entry}`}});await w.waitFor('dialog','Image');
+ ev.steps.loaded=await until('decoded enlarged image',async()=>w.eval(`(()=>{const i=document.querySelector('[role="dialog"][aria-label="Image"] img');return i?.complete&&i.naturalWidth>0?{width:i.naturalWidth,height:i.naturalHeight}:null;})()`));
+ await w.click('button','Close image');await w.waitFor('region',`Conversation ${bot}/${sid}`);
+});
+
+export default { section: 'ui-shell', cases: [growth, collapse, personBeforeReply, personOrder, copyCase('user', 'ocopyuser'), copyCase('assistant', 'ocopyreply'), scrollCase(false, 'ohold'), scrollCase(true, 'ofollow'), botSettings, botEditor, chatLinks, imageAfterSend] };

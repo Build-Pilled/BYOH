@@ -1,3 +1,4 @@
+import { cliOk, openChat, seedChat, windowStep } from './lib.mjs';
 // status: the cases of "working". A session is working only when a turn runs or bot input waits for pickup
 // without an error (status R1); Mark as read (owner PATCH {idle: true}) is refused with 409 exactly while it is working
 // (status R3). Effect only, not the window lights.
@@ -45,4 +46,26 @@ const pausedNotWorking = { id: 'status-model-paused-follow-up-not-working', titl
   } finally { saveJson(kit, 'status-model-paused-follow-up-not-working', ev); }
 } };
 
-export default { section: 'status', cases: [failedBotInput, pausedNotWorking] };
+
+const views = { id:'status-active-and-recent-views', title:'status R5, Controls and activity R1, Controls: Active sessions opens the working UUID and Recent activity opens its own modal without sending input', run:async kit=>{
+ const ev={commands:[],steps:{}};const bot='oviews';let sid;
+ try{const seeded=await seedChat(kit,bot,['view baseline'],ev);sid=seeded.sid;
+ await holdTurn(kit,bot,sid,'active view hold',120000,ev.commands);
+ await windowStep(kit,ev,'status-active-and-recent-views',async w=>{
+  await openChat(w,bot,sid);await w.click('button','Active sessions');await w.ready();
+  assert.equal((await w.tree()).filter(n=>n.role==='dialog'&&n.name==='Active sessions').length,1,'one named Active sessions dialog');
+  assert.equal(!!(await w.read('button','Active sessions')).states.expanded,true);
+  await w.click('button',`Close`,{in:{role:'dialog',name:'Active sessions'}});
+  assert.equal(!!(await w.read('button','Active sessions')).states.expanded,false);
+  await w.click('button','Active sessions');await w.click('button',`Open ${bot}/${sid}`,{in:{role:'dialog',name:'Active sessions'}});
+  await w.waitFor('region',`Conversation ${bot}/${sid}`);await w.waitFor('dialog','Active sessions',{gone:true});
+  const before=await detail(kit,bot,sid);
+  await w.click('button','Recent activity');await w.waitFor('dialog','Recent activity');
+  ev.steps.recent=await w.read('dialog','Recent activity');
+  await w.click('button','Close',{in:{role:'dialog',name:'Recent activity'}});await w.waitFor('dialog','Recent activity',{gone:true});
+  assert.deepEqual((await detail(kit,bot,sid)).messages,before.messages,'view controls send no new input');
+ });
+ }finally{if(sid)await kit.api('POST',`/sessions/${bot}/${sid}/abort`);saveJson(kit,'status-active-and-recent-views',ev);}
+}};
+
+export default { section: 'status', cases: [failedBotInput, pausedNotWorking, views] };
