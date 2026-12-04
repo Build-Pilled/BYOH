@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { NotRun, cliOk, cliStream, detail, durable, firstEngine, holdTurn, missingEngine, mockBot, mockSaw, newId, newSession,
+import { NotRun, chatCase, cliOk, cliStream, detail, durable, firstEngine, holdTurn, missingEngine, mockBot, mockSaw, newId, newSession,
   openTerminal, attachedWithin, outboundItem, queueAction, restartDaemon, running, saveJson, seenWithin, selectedEngines, setEngineCommand, sleep,
   treeDiff, treeState, until } from './lib.mjs';
 
@@ -362,5 +362,29 @@ const appOutboxConfined = { id: 'turns-app-outbox-confined', title: 'turns R8: a
   }
 } };
 
+
+
+// Catches a busy-window Send implemented as follow-up queue, or a UI-only promotion with no durable/model effect.
+function windowSteer(queued, bot) { return chatCase(`turns-window-${queued ? 'queued-steer' : 'send-steers-busy'}`, `turns R1–R3, Controls: ${queued ? 'Queue then Steer promotes that exact durable item' : 'Send during a running reply accepts durable steer, not a follow-up'} and delivers it once`, 'UI claims steer but durable mode/state or model pickup disagrees', bot, ['steering baseline'], async (kit, w, { bot, sid }, ev) => {
+  await holdTurn(kit, bot, sid, `held ${bot}`, 16000, ev.commands); await w.waitFor('button', 'Stop');
+  const marker = `observed steering ${bot}`; await w.fill('textbox', 'Message', marker);
+  await w.click('button', queued ? 'Queue' : 'Send');
+  const item = await until('durable window input', async () => (await detail(kit, bot, sid)).outbound.find((i) => i.text === marker)); ev.steps.accepted = item;
+  if (queued) {
+    assert.equal(item.mode, 'followUp'); assert.equal(item.state, 'queued');
+    await w.waitFor('button', 'Steer'); await w.ready();
+    assert.equal((await w.tree()).filter((n) => n.role === 'region' && n.name === `Queued message ${item.id}`).length, 1, 'queued card has durable-id scope');
+    await w.waitFor('region', `Queued message ${item.id}`);
+    await w.click('button', 'Steer', { in: { role: 'region', name: `Queued message ${item.id}` } });
+    ev.steps.promoted = await until('durable promotion', async () => { const i = await outboundItem(kit, bot, sid, item.id); return i && i.state !== 'queued' ? i : null; });
+    await w.waitFor('region', `Queued message ${item.id}`, { gone: true });
+  } else { assert.equal(item.mode, 'steer'); assert.notEqual(item.state, 'queued'); }
+  await until('steered input at model', async () => (await mockSaw(kit, marker)).length > 0, { timeout: 180000 });
+  await until('steered turn settled', async () => !(await running(kit, bot, sid)), { timeout: 180000 });
+  ev.steps.deliveries = (await mockSaw(kit, marker)).length; assert.equal(ev.steps.deliveries, 1);
+  const d = await detail(kit, bot, sid); const person = d.messages.find((m) => m.role === 'user' && m.text.includes(marker)); assert.ok(person);
+  await w.waitFor('region', `Message ${person.entry}`);
+}); }
+
 export default { section: 'turns', cases: [failKeepsFollowUp, editRelease('cancel'), editRelease('save'), editRelease('delete'), terminalHolds, stoppedSay('pi'), stoppedSay('claude'), cliSayLeavesPaused,
-  restartKeepsQueue, repeatedIdOnce, raceOneWinner, startupFailureRetry, appOutboxConfined] };
+  restartKeepsQueue, repeatedIdOnce, raceOneWinner, startupFailureRetry, appOutboxConfined, windowSteer(false, 'osteer'), windowSteer(true, 'oqsteer')] };

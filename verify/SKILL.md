@@ -55,7 +55,7 @@ Git checkout, not the blueprint. The kit runs `init` before the descriptor's see
 commands. Add only the seed/configuration needed for the existing scenario or
 user path; do not create conversations by writing session files. Seeded engine
 keys must be absent or bare defaults, so the kit can install its mock wrappers.
-`uiMap` is the absolute path of the same mapping JSON your appearance-check plan maps; keep one file. The kit ignores it, but the window cases of `suite/ui-shell.mjs` need it and fail without it.
+`uiMap` is the absolute path of the same mapping JSON your appearance-check plan maps; keep one file. The kit ignores it, but the geometry cases in `suite/ui-shell.mjs` and `suite/tools.mjs` need it and fail without it. Include the unnamed `toolsPage` box for the complete main content area of a Tools destination, as well as `composer`, `transcript`, `toolSteps` and `toolResult`.
 
 Use a fresh evidence directory per run, outside both checkouts, the live
 `~/.myharness-home` and the kit's temporary run directory. For an agent with

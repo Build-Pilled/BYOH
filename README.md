@@ -27,7 +27,7 @@ Give your coding agent a request like one of these:
 - "Build me my own harness from github.com/Build-Pilled/BYOH, but only Pi, no Claude Code."
 - "Build me my own harness from github.com/Build-Pilled/BYOH on my own Linux server instead of the VM, and add desktop notifications."
 
-It tells you what the harness needs, sets up the isolated host, asks you a few questions, then builds and tests your harness. Your agent tells you when you can switch over to your new harness.
+It tells you what the harness needs, sets up the isolated host and asks you a few questions. It starts from [myharness](https://github.com/Build-Pilled/myharness), edits only what your answers change, then builds and tests your harness. Your agent tells you when you can switch over. [Builder instructions and source map](builder.md).
 
 <details>
 <summary>See guide</summary>
@@ -42,7 +42,10 @@ It tells you what the harness needs, sets up the isolated host, asks you a few q
 
 > **Upgrade warning:** The new resource names are for new installs only; there is no in-place migration. Before installing a release with these names, remove an older installation using **that older release’s own remover**, not the new release’s remover. Save any data you want to keep before removal. The desktop app’s bundle, support folder and identifier are unchanged. Releases v1.2.1 and older predate this naming layout; remove their installs with their own release’s remover.
 
-v1.3.0
+v1.4.0
+
+Behaviour cases proven on [myharness v1.0.0](https://github.com/Build-Pilled/myharness/tree/v1.0.0). The source is MIT-0, with its third-party notices retained. No prebuilt Mac app is supplied: the agent builds in the isolated Linux host; your Mac pulls, verifies and installs it.
+
 SHA-256 of vm/SHA256SUMS: 94692dffb614747f22365f480daa96c0070c804e591867a445cc86004381527d
 
 ## For those who
@@ -55,7 +58,7 @@ SHA-256 of vm/SHA256SUMS: 94692dffb614747f22365f480daa96c0070c804e591867a445cc86
 
 ## What is BYOH?
 
-BYOH is a blueprint for your AI agent to build you a harness. It is a specification, a test suite and a verification kit. Your coding agent builds the harness from them, checks it against the suite, and hands you the source code to keep.
+BYOH is a blueprint for your AI agent to build you a harness: a specification, a test suite and a verification kit. The separate [myharness](https://github.com/Build-Pilled/myharness) repository supplies the ready-to-edit source. Your agent copies its pinned release with history intact, customizes it to your interview answers, checks it against the suite and hands you the source to keep. The spec and suite remain the contract.
 
 You end up with an orchestrator bot (named Firstmate) you talk to. It leads a team of bots that it can create, each one running on Claude Code or Pi. The bots run in a VM, separate from the computer you work on, and you work with them through a desktop app. It has the same shape as Grok Bot, OpenAI Dots and Claude Duet. You choose the name of your harness.
 
@@ -162,6 +165,6 @@ Bots cannot read your Mac's files or keys, and the VM's firewall blocks access t
 <details>
 <summary>Will my harness match someone else's?</summary>
 
-Every harness is generated from scratch, so two builds will have different code. The suite is the only thing that makes them consistent.
+Builds start from the same pinned myharness source release, then differ where your answers differ. The source carries the complete starting feature set; your agent removes features you decline. The spec and suite keep behaviour consistent, while your source retains the release in its history for later Git merges.
 
 </details>

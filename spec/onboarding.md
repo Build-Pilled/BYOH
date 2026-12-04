@@ -10,7 +10,8 @@ Take a person from a repository link to a harness they trust, in an order that
 builds and proves it in small stages, then shows the person the finished app
 with their choices applied before handing coordination to its crew. The person
 gives the repository to their own agent and says they want their own harness;
-the agent interviews them and builds it. This section owns the
+the agent interviews them, starts from the published myharness source and edits
+only what their answers change. This section owns the
 questions asked before anything is installed, the interview pages, their order
 and defaults, the stages and their gates, the interview record, the display
 name and the Plain bot's name. Each choice section owns its own question and
@@ -61,8 +62,12 @@ default; [host](host.md) and [VM](vm.md) own what the host step installs;
   ([engine Pi](engine-pi.md), [engine Claude Code](engine-claude-code.md)), and
   starts their agent there with the repository at its pinned tag.
   The pinned tag is the release named in the top-level README. From then on
-  the interview, the build and the first chat happen in the host. Before building,
-  that agent reads the pinned blueprint's [verification skill](../verify/SKILL.md)
+  the interview, the build and the first chat happen in the host. The agent follows
+  the [builder instructions](../builder.md): this blueprint release names the
+  myharness source release to clone into `~/myharness-src`, keeping its history.
+  The complete starting feature set is retained until interview choices remove
+  unwanted features. With defaults, change no source beyond the required names
+  and installation customization. Before building, that agent reads the pinned blueprint's [verification skill](../verify/SKILL.md)
   and uses its isolated kit/evidence workflow at the build stages. The suite
   remains the only pass/fail gate for behaviour. The [UI specifications](../ui-specifications/README.md)
   are the separate visual completion requirement, as [the spec index](README.md#what-done-means)
@@ -202,8 +207,8 @@ default; [host](host.md) and [VM](vm.md) own what the host step installs;
      the person, including on a failure.
   10. `interview-2`: page two answered, including an accepted look from Lavish
       mockups or explicit acceptance of the pictured default-look option (R3).
-  11. `choices-applied`: the setup agent builds the page-two choices into
-      `~/myharness-src` and proves the resulting build with the suite. The
+  11. `choices-applied`: the setup agent applies the page-two choices in
+      `~/myharness-src`, removing declined features and proves the resulting build with the suite. The
       person's app is still not shown to them.
   12. `first-install`: the person pastes the rebuild line ([app build](app-build.md)
       R2); the live daemon runs and the finished app, with choices applied, is

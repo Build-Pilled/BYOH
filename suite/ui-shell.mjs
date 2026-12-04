@@ -6,7 +6,7 @@
 // (the layout pack's fixed class). Nothing here judges paint, so a case passes on any look.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cliOk, detail, evidencePath, firstEngine, mockBot, newSession, saveJson, until, windowStep } from './lib.mjs';
+import { chatCase, cliOk, detail, durable, evidencePath, firstEngine, layoutSelector, mockBot, newSession, saveJson, until, windowStep } from './lib.mjs';
 
 const TOL = 2;
 const near = (a, b, tol = TOL) => Math.abs(a - b) <= tol;
@@ -150,4 +150,46 @@ const collapse = { id: 'ui-shell-tool-steps-collapsed-until-clicked', title: 'ui
   } finally { saveJson(kit, 'ui-shell-tool-steps-collapsed-until-clicked', ev); }
 } };
 
-export default { section: 'ui-shell', cases: [growth, collapse] };
+
+// Catches an app that waits for the model before displaying the person's accepted input.
+const personBeforeReply = chatCase('ui-shell-person-shown-before-reply', 'ui-shell R1 and turns R1, R8: accepted person input is shown while the mock reply is still held', 'person bubble appears only after assistant reply', 'ofirst', ['ready'], async (kit, w, { bot, sid }, ev) => {
+  const marker = 'person shown while waiting'; const text = `${marker}\nMOCK_SLOW 12000\nMOCK_REPLY\nheld answer`;
+  await w.fill('textbox', 'Message', text); await w.click('button', 'Send');
+  const d = await until('accepted person input in session detail', async () => { const x = await detail(kit, bot, sid); return x.messages.some((m) => m.role === 'user' && m.text.includes(marker)) ? x : null; });
+  const person = d.messages.find((m) => m.role === 'user' && m.text.includes(marker));
+  assert.equal(d.messages.some((m) => m.role === 'assistant' && m.text === 'held answer'), false, 'model is still held at observation');
+  const row = await w.waitFor('region', `Message ${person.entry}`); ev.steps.person = row;
+  assert.ok((await w.read('region', row.name)).text.includes(marker));
+});
+// Catches a settled renderer that reverses accepted message and reply, drops or duplicates them.
+const personOrder = chatCase('ui-shell-person-precedes-settled-reply', 'ui-shell R1, R3 and turns R1: a settled exchange renders the person once before the corresponding reply', 'message missing, duplicated or reordered in the transcript', 'oorder', ['MOCK_REPLY\nsettled order answer'], async (kit, w, { bot, sid, messages }, ev) => {
+  const person = messages.find((m) => m.role === 'user'), reply = messages.find((m) => m.role === 'assistant');
+  const tree = await w.tree(); const names = tree.filter((n) => n.role === 'region').map((n) => n.name);
+  const p = `Message ${person.entry}`, a = `Message ${reply.entry}`; ev.steps.messageScopes = names.filter((n) => n.startsWith('Message '));
+  assert.equal(names.filter((n) => n === p).length, 1); assert.equal(names.filter((n) => n === a).length, 1);
+  assert.ok(names.indexOf(p) < names.indexOf(a), 'person precedes reply in accessibility reading order');
+  const d = await detail(kit, bot, sid); assert.deepEqual(d.messages.map((m) => m.entry), messages.map((m) => m.entry), 'inspection does not change transcript');
+});
+// Catches copy actions that lose literal source, copy another row or give no success feedback.
+function copyCase(role, bot) { return chatCase(`ui-shell-copy-${role}-feedback`, `ui-shell R3, Controls: Copy on a ${role} message copies its literal text and shows transient Copied feedback`, 'wrong text or message copied, or no success indication', bot, ['**literal person**\nMOCK_REPLY\n**literal answer**'], async (kit, w, { messages }, ev) => {
+  const message = messages.find((m) => m.role === role); assert.ok(message); const scope = { in: { role: 'region', name: `Message ${message.entry}` } };
+  await w.click('button', 'Copy', scope);
+  ev.steps.clipboard = await w.eval('navigator.clipboard.readText()'); assert.equal(ev.steps.clipboard, message.text, 'clipboard contains exact source, not rendered markup');
+  await w.waitFor('button', 'Copied', scope); ev.steps.feedback = 'Copied';
+  await w.waitFor('button', 'Copy', { ...scope, timeout: 10000 });
+}); }
+// Catches unwanted repinning while reading earlier text, or failure to follow when already at the bottom.
+function scrollCase(pinned, bot) { return chatCase(`ui-shell-scroll-${pinned ? 'follows-bottom' : 'holds-reader-position'}`, `ui-shell R1: new replies ${pinned ? 'follow the bottom when already pinned' : 'do not move a reader away from earlier transcript content'}`, pinned ? 'bottom-follow stops after a new reply' : 'new messages force a reading position to bottom', bot, [`MOCK_REPLY\n${lines(90, 'earlier transcript')}`], async (kit, w, { bot, sid }, ev) => {
+  const selector = JSON.stringify(layoutSelector(kit, 'transcript'));
+  const metrics = () => w.eval(`(()=>{const e=document.querySelector(${selector});return {top:e.scrollTop,height:e.clientHeight,total:e.scrollHeight}})()`);
+  await w.eval(`(()=>{const e=document.querySelector(${selector});e.scrollTop=${pinned ? 'e.scrollHeight' : 'Math.floor((e.scrollHeight-e.clientHeight)/3)'};e.dispatchEvent(new Event('scroll'))})()`);
+  await w.ready(); const before = ev.steps.before = await metrics(); assert.ok(before.total > before.height + 100, 'fixture overflows');
+  const marker = `scroll ${bot}`; const result = await durable(kit, bot, sid, 'steer', `${marker}\nMOCK_REPLY\n${lines(50, 'new transcript')}`, ev.commands); assert.ok(result.status < 300);
+  await until('persisted new reply', async () => (await detail(kit, bot, sid)).messages.some((m) => m.role === 'assistant' && m.text.includes('new transcript 50')));
+  await until('new reply in window', async () => (await w.eval('document.body.innerText')).includes('new transcript 50'));
+  await w.ready(); const after = ev.steps.after = await metrics(); assert.ok(after.total > before.total);
+  if (pinned) assert.ok(after.total - after.top - after.height < 50, 'pinned reader follows to bottom');
+  else assert.ok(Math.abs(after.top - before.top) <= 2, `reader moved from ${before.top} to ${after.top}`);
+}); }
+
+export default { section: 'ui-shell', cases: [growth, collapse, personBeforeReply, personOrder, copyCase('user', 'ocopyuser'), copyCase('assistant', 'ocopyreply'), scrollCase(false, 'ohold'), scrollCase(true, 'ofollow')] };

@@ -296,3 +296,41 @@ export async function openBotThread(w, a, b) {
   await w.click('button', `Thread ${first} and ${second}`, { in: { role: 'tree', name: 'Bots and threads' } });
   await w.waitFor('button', 'Bridge actions');
 }
+
+// Release-observation fixtures: use the same outward session surface as the core cases.
+export async function seedChat(kit, bot, texts, ev) {
+  await mockBot(kit, bot, firstEngine(kit), ev.commands);
+  const sid = await newSession(kit, bot, 'Observed conversation', ev.commands);
+  for (const text of texts) await cliOk(kit, ['say', bot, '--session', sid, text], ev.commands, { timeout: 300000 });
+  return { bot, sid, messages: (await detail(kit, bot, sid)).messages };
+}
+export async function openChat(w, bot, sid) {
+  await w.viewport(); await w.waitFor('treeitem', `Bot ${bot}`);
+  await w.click('treeitem', `Bot ${bot}`); await w.ready();
+  const row = await w.read('treeitem', `Bot ${bot}`);
+  if (!row.states.expanded) await w.click('button', 'Show sessions', { in: { role: 'treeitem', name: `Bot ${bot}` } });
+  await w.waitFor('treeitem', `Session ${bot}/${sid}`); await w.click('treeitem', `Session ${bot}/${sid}`);
+  await w.waitFor('region', `Conversation ${bot}/${sid}`);
+  await w.waitFor('textbox', 'Message');
+}
+export function chatCase(id, title, catches, bot, texts, body, prepare = async () => {}) {
+  return { id, title, run: async (kit) => {
+    const ev = { catches, commands: [], steps: {} };
+    try {
+      const seeded = await seedChat(kit, bot, texts, ev); ev.session = seeded.sid; await prepare(kit, ev);
+      await windowStep(kit, ev, id, async (w) => { await openChat(w, bot, seeded.sid); await body(kit, w, seeded, ev); });
+    } finally { saveJson(kit, id, ev); }
+  } };
+}
+// Unnamed geometry uses only the descriptor's existing, constrained layout mapping.
+export function layoutSelector(kit, layout) {
+  const file = kit.desc.uiMap; assert.ok(file, `descriptor.uiMap is needed for ${layout}`);
+  const target = Object.values(JSON.parse(readFileSync(file, 'utf8'))).flat().find((x) => x?.layout === layout);
+  assert.ok(target, `no mapping for ${layout}`);
+  if (target.selector) {
+    assert.match(target.selector, /^(#[\w-]+|\[data-[\w-]+(?:="[^"\\]*")?\])$/, 'mapping is one id or data attribute');
+    return target.selector;
+  }
+  assert.ok(target.role && target.name, 'mapping needs role/name or a selector');
+  return `[role=${JSON.stringify(target.role)}][aria-label=${JSON.stringify(target.name)}]`;
+}

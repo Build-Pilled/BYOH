@@ -1,6 +1,6 @@
 # Conformance suite
 
-A frozen core of outward scenarios. This suite is the build's pass/fail
+Outward scenarios and release-proven screen observations. This suite is the build's pass/fail
 gate. The Given/When/Expect edge-case tables in the [spec](../spec/) are reference
 only: they are not kit scenarios and ask for no new tests or fault hooks.
 
@@ -35,6 +35,37 @@ for f in suite/*.mjs; do [ "$f" = suite/lib.mjs ] || node verify/kit.mjs run "$f
 ```
 
 `suite/lib.mjs` holds shared helpers and is not a scenario.
+
+## Recorded screen behaviour
+
+These cases are proven on the myharness source release named in the top-level
+README. Expected values are in the cases; a user's run needs only their own
+harness, not a second app. They use semantic roles/names, states, text, counts,
+clipboard bytes, bounded waits and geometry relative to the window, not paint or
+a look's presentation settings:
+
+| Section | Added observations |
+| --- | --- |
+| config-editors | Configuration opens collapsed; Routines entry expands only Routines, without changing conversation or saving |
+| ui-shell | Person shown before held reply; settled reading order; literal person/reply Copy with transient feedback; reading-position hold and bottom-follow |
+| session-organization | Rename persists without changing transcript; Cancel preserves metadata |
+| reply-details | One label for consecutive replies with the same recorded model; same after reload |
+| conversation-branching | Fork creates exactly one native-cut session without a model call/source write; Original session returns to its UUID |
+| turns | Busy Send is durable steer; Queue then Steer promotes exactly that item and delivers once |
+| conversation-export | Saved long HTML scrolls with controls available; narrow view has no horizontal page overflow |
+| tools | All five destinations use main content, not a bot panel; collapse/expand and return preserve the conversation |
+
+Choice sections run only when chosen: omit `suite/conversation-export.mjs` from
+the loop when export is declined. The archive cases fetch/reuse the Electron
+version in `verify/pins.json`, as the kit selftest does; no installed browser is
+needed. The viewer uses a throwaway profile, no Node integration, no owner token,
+no network or OS handoff. Only the archive's own fixed program runs. PNG/JSON
+prove Linux Chromium behaviour, not Safari or native Mac installation.
+
+Use the descriptor's existing `uiMap` for unnamed boxes. In addition to the four
+conversation layout entries, `toolsPage` maps the complete main content area of
+any Tools destination; the mapped entry uses one ID/data attribute or a
+role/name. Never substitute implementation CSS classes for controls.
 
 ## Stages
 

@@ -3,7 +3,9 @@
 Each section states what a harness must do, as behaviour you can observe from
 outside it. One Markdown file per section.
 
-Before the host-side build, read the [verification skill](../verify/SKILL.md)
+Start with the [published source and variation map](../builder.md), editing only
+what the interview changes. The starting source does not override these rules or
+the suite. Before the host-side build, read the [verification skill](../verify/SKILL.md)
 in this pinned blueprint checkout. The setup agent and later harness keeper use
 it with the same [kit](../verify/README.md) and suite to retain evidence of their work.
 

@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { request } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { firstEngine, mockBot, newSession, saveJson, treeDiff, treeState } from './lib.mjs';
+import { chatCase, firstEngine, mockBot, newSession, saveJson, treeDiff, treeState } from './lib.mjs';
 
 const send = (kit, method, path, body) => new Promise((ok, no) => {
   const u = new URL(kit.url); const token = readFileSync(kit.tokenFile, 'utf8').trim();
@@ -85,4 +85,30 @@ const fileBoundary = { id: 'config-editors-file-boundary', title: 'config-editor
   } finally { saveJson(kit, 'config-editors-file-boundary', ev); }
 } };
 
-export default { section: 'config-editors', cases: [fileBoundary] };
+
+// Catches a configuration entry that navigates away or opens sections/writes implicitly.
+const panelNames = ['Overview', 'Identity', 'System prompt', 'bot.toml', 'Skills', 'Routines', 'Tools & MCP', 'Model', 'Limits', 'Notes', 'History'];
+const panel = (bot) => ({ in: { role: 'complementary', name: `Bot panel ${bot}` } });
+const collapsedPanel = chatCase('config-editors-panel-opens-collapsed', 'config-editors R1: Configuration opens the current bot panel with every section collapsed, retains the conversation and makes no file write', 'entry opens wrong bot, changes conversation, expands sections or writes config', 'opanel', ['panel baseline'], async (kit, w, { bot, sid }, ev) => {
+  const file = join(kit.home, 'bots', bot, 'bot.toml'); const before = readFileSync(file, 'utf8');
+  assert.equal((await w.tree()).filter((n) => n.role === 'button' && n.name === 'Configuration').length, 1, 'one Configuration control; bot mark is decorative');
+  await w.click('button', 'Configuration'); await w.waitFor('complementary', `Bot panel ${bot}`);
+  ev.steps.sections = {};
+  for (const name of panelNames) { const n = await w.read('button', name, panel(bot)); ev.steps.sections[name] = !!n.states.expanded; assert.equal(!!n.states.expanded, false, `${name} opens collapsed`); }
+  await w.waitFor('region', `Conversation ${bot}/${sid}`);
+  assert.equal(readFileSync(file, 'utf8'), before, 'opening panel does not save');
+  await w.click('button', 'Close', panel(bot)); await w.waitFor('complementary', `Bot panel ${bot}`, { gone: true });
+});
+// Catches an action that expands the wrong sections, or acts as a save/route change.
+const routinePanel = chatCase('config-editors-routines-entry-expands-only-routines', 'config-editors R1: the bot Routines action opens only Routines and preserves conversation and configuration bytes', 'action expands unrelated sections or implicitly saves', 'orpanel', ['routines panel baseline'], async (kit, w, { bot, sid }, ev) => {
+  const file = join(kit.home, 'bots', bot, 'bot.toml'); const before = readFileSync(file, 'utf8');
+  assert.equal((await w.tree()).filter((n) => n.role === 'region' && n.name === `Bot ${bot}`).length, 1, 'one named bot action scope');
+  await w.click('button', `Actions for ${bot}`, { in: { role: 'region', name: `Bot ${bot}` } });
+  await w.click('menuitem', 'Routines'); await w.waitFor('complementary', `Bot panel ${bot}`);
+  ev.steps.sections = {};
+  for (const name of panelNames) { const n = await w.read('button', name, panel(bot)); ev.steps.sections[name] = !!n.states.expanded; assert.equal(!!n.states.expanded, name === 'Routines', `${name} expansion`); }
+  await w.waitFor('region', `Conversation ${bot}/${sid}`); assert.equal(readFileSync(file, 'utf8'), before);
+  await w.click('button', 'Close', panel(bot));
+});
+
+export default { section: 'config-editors', cases: [fileBoundary, collapsedPanel, routinePanel] };

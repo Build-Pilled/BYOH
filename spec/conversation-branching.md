@@ -126,3 +126,5 @@ The Fork button is scoped to the reply's `Message <entry-id>` region
 | Id | Given | When | Expect |
 | --- | --- | --- | --- |
 | **T1 — Branch without touching the source** | A source has history, including a working or queued source | Fork at a reply, edit-and-fork before a valid person entry | New independent UUID/content cut, no model call and no inherited queued input; source artifacts stay byte-identical and its running turn is untouched. Invalid/blank entries, first-message edit-and-fork or non-person edit-and-fork refuse without creating anything (R1–R5). |
+
+Proof: `suite/conversation-branching.mjs` clicks Fork at a chosen reply, reads one new session and its native-cut messages/origin/title, compares source metadata/files and mock call count, then reads the opened branch notice and follows Original session back to the source UUID. Evidence: JSON and PNG.
