@@ -39,6 +39,7 @@ system instruction or a persistent comment service.
 - **R4 — Outgoing representation.** For a new Send/Steer or follow-up, append a
   blank line and an `<annotations>` block after the person's right-trimmed text;
   annotation-only input is permitted. With no annotations leave text unchanged.
+  The explanatory preamble refers to the annotating person as “the user”.
   The block has an explanatory preamble and numbered items: source reply time
   and opening (or post author/URL and quoted post text), then `Selected:` and
   the quoted whitespace-normalized selection. Repeated selections include

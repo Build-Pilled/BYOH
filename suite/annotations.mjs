@@ -10,8 +10,8 @@ const framing=chatCase('annotations-user-framing','annotations R1, R4, R5, Contr
  await w.fill('textbox','Comment on annotation 1','Keep this precise.');await w.click('button','Save',{in:{role:'dialog',name:'Annotation 1'}});
  await w.waitFor('region','Annotations');await w.fill('textbox','Message','Annotation observation');await w.click('button','Send');
  const sent=await until('serialized annotation in transcript',async()=>{const d=await detail(kit,bot,sid);return d.messages.find(m=>m.role==='user'&&m.text.startsWith('Annotation observation\n\n<annotations>'));});
- const preamble='The user annotated text shown in this chat. Each item gives the exact text they selected, then their comment about it. An item with no comment still means the user is pointing at that text.';
- assert.ok(sent.text.includes(preamble));assert.ok(!sent.text.includes('The person annotated'));assert.ok(sent.text.includes('Selected:\n"Annotation phrase for review."\n\nComment:\nKeep this precise.'));assert.ok(sent.text.endsWith('</annotations>'));
+ const preamble=sent.text.split('<annotations>')[1].split('\n1.')[0].trim();
+ assert.match(preamble,/\bthe user\b/i,'preamble refers to the annotating user');assert.doesNotMatch(preamble,/\bthe person\b/i,'preamble does not frame the annotator as the person');assert.ok(sent.text.includes('Selected:\n"Annotation phrase for review."\n\nComment:\nKeep this precise.'));assert.ok(sent.text.endsWith('</annotations>'));
  await until('annotation seen as user input',async()=>(mockSaw(kit,'Annotation observation')).then(x=>x.length>0));
  await w.waitFor('region',`Message ${sent.entry}`);assert.ok((await w.read('region',`Message ${sent.entry}`)).text.includes(preamble));Object.assign(ev.steps,{source:reply.entry,sent:sent.text});
 });export default{section:'annotations',cases:[framing]};
