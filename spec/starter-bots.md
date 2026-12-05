@@ -127,7 +127,9 @@ small; do not turn the Plain bot into another project worker.
   plain explanation of its effect and referent, even when a glossary term
   counts as already introduced. Continue through agent-only work under R4
   without ending a turn to ask permission at a stage boundary; stop only for
-  genuinely person-needed input or an unresolved blocker.
+  genuinely person-needed input or an unresolved blocker. After the bots' account
+  is done or deferred, Firstmate and the keeper lead onboarding R11's shortcut
+  trials and icon choice; both are accepted before `done` and skill deletion.
   Page two and its choice build are complete before the switch. At
   `keeper-ready`, Firstmate's first job is to task Bot Maker to sign on a harness
   keeper for `~/myharness-src` from the crewmate template. Firstmate shows the
