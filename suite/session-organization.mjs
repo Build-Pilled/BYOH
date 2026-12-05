@@ -108,7 +108,13 @@ const dragFolder=chatCase('session-organization-drag-in-and-out','session-organi
  await w.drag({role:'treeitem',name:`Session ${bot}/${sid}`},{role:'treeitem',name:`Folder ${bot}/Drag folder`});
  await until('drag stored folder',async()=>(await detail(kit,bot,sid)).session.folder==='Drag folder');
  await w.waitFor('treeitem',`Session ${bot}/${sid}`);
- const more=(await w.tree()).find(n=>n.role==='treeitem'&&/^Show all /.test(n.name));if(more)await w.click('treeitem',more.name,{in:{role:'region',name:`Bot ${bot}`}});
+ await until('unfiled anchor row or its expanded owner list',async()=>{
+  if((await w.tree()).some(n=>n.role==='treeitem'&&n.name===`Session ${bot}/${anchor}`))return true;
+  const opts={in:{role:'region',name:`Bot ${bot}`}};
+  try{const more=await w.read('treeitem',/^Show all \d+ sessions?$/,opts);await w.click('treeitem',more.name,opts);}
+  catch(error){if(!error.message.startsWith('no treeitem '))throw error;}
+  return false;
+ },{timeout:20000,every:100});
  await w.waitFor('treeitem',`Session ${bot}/${anchor}`);
  await w.drag({role:'treeitem',name:`Session ${bot}/${sid}`},{role:'treeitem',name:`Session ${bot}/${anchor}`});
  await until('drag stored unfiled',async()=>(await detail(kit,bot,sid)).session.folder===null);
