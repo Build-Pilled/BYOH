@@ -68,7 +68,9 @@ no network or OS handoff. Only the archive's own fixed program runs. PNG/JSON
 prove Linux Chromium behaviour, not Safari or native Mac installation.
 
 Use the descriptor's existing `uiMap` for the four unnamed conversation boxes:
-`composer`, `transcript`, `toolSteps` and `toolResult`. The Tools cases measure
+`composer`, `transcript`, `toolSteps` and `toolResult` in `ui-shell.mjs`;
+`annotations.mjs` and `messaging.mjs` also use `transcript` for visibility checks.
+The Tools cases measure
 the named main landmark directly. Never substitute implementation CSS classes
 for controls.
 
