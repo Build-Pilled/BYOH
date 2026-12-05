@@ -2,9 +2,10 @@
 
 The person gives their agent the BYOH URL. BYOH is the specification, conformance
 suite and setup instructions; [myharness](https://github.com/Build-Pilled/myharness)
-is the ready-to-edit source. Use **BYOH v1.4.0 with myharness v1.0.1**. The
-source patch fixes Electron dependency setup; its application code is unchanged
-from v1.0.0, on which these behaviour cases were proven. No live comparison with
+is the ready-to-edit source. Use **BYOH v1.4.0 with myharness v1.0.2**. The
+source patches fix Electron dependency setup and enable icon generation on the
+Linux build host; running-app behaviour is unchanged from v1.0.0, on which these
+behaviour cases were proven. No live comparison with
 a second app is needed.
 
 ## Start inside the isolated host
@@ -19,14 +20,14 @@ After handoff, keep the pinned BYOH checkout for the spec, kit and evidence. In
 the host, clone the source release with its history intact:
 
 ```sh
-git clone --branch v1.0.1 https://github.com/Build-Pilled/myharness.git ~/myharness-src
+git clone --branch v1.0.2 https://github.com/Build-Pilled/myharness.git ~/myharness-src
 cd ~/myharness-src
 git switch -c personal
 ```
 
 Read its README, the variation map below, and the blueprint's
 [verification skill](verify/SKILL.md). Record the interview in
-`~/myharness-src/interview.json` as onboarding specifies. Keep v1.0.1 in the
+`~/myharness-src/interview.json` as onboarding specifies. Keep v1.0.2 in the
 source history: later source releases arrive by Git merge, with conflicts
 reviewed against the person's choices and the contract. Do not flatten the
 person's copy into a new root or replace their source directory to upgrade it.
@@ -37,7 +38,7 @@ The published tree carries the complete starting feature set. Keep the chosen
 features and remove features the interview declines; the menu selects removals,
 not optional modules that must be written from nothing. For all-default answers,
 make no source edits beyond the display/name and installation customization the
-spec requires. Do not rename the fixed command, resource paths, environment
+spec requires; the finishing steps below offer changes only if the person wants them. Do not rename the fixed command, resource paths, environment
 prefix, users or ports: only the display name and Plain bot name are chosen.
 
 This is a reading map, not an alternative contract:
@@ -76,3 +77,31 @@ approval. Source/suite green does not authorize a real login, a live deployment,
 repository publication or skipping Mac-only proof. Finish onboarding with the
 person's choices applied before showing their app and switching them to its
 Firstmate and crew.
+
+## Finish with shortcuts and the app icon
+
+At the end of the build, with the paired app running and the crew ready, complete
+[onboarding R11](spec/onboarding.md#required-behaviour) before marking setup done:
+
+1. **Try the shortcuts.** On a Lavish page, show the actual Mac keyboard map for
+   this build: keys, actions and where they apply. Read
+   `packages/app/src/keyboard.ts` and the related event handlers rather than
+   guessing a universal map. Have the person try the shortcuts in the running
+   app and request changes on that page. Apply their requested changes in the
+   source, recheck the affected behaviour, rebuild through the approved app
+   flow as needed, and update the page to match. Repeat until they accept it;
+   keeping the current shortcuts is the default. This is a guided source edit,
+   not a new in-app shortcut editor.
+2. **Choose the app icon.** Ask the person to keep the current icon (default),
+   choose one or describe what they want. For a change, edit
+   `packages/app/icon/build.ts` following its README, including the host artwork
+   used by the paired app. Run `npm run icon` from `~/myharness-src` on the Linux
+   host after plain `npm ci`; it uses the locked Electron and the host's
+   `xvfb-run`/`xauth`, not Mac build tools. Show the result, iterate if asked, and
+   keep the generator with its generated assets. Rebuild in the host and use
+   the usual person-approved Mac pull and Apple signature verification before
+   installation. Confirm the chosen icon in the installed app.
+
+Firstmate leads these final steps with the harness keeper. A finishing rebuild
+is an update to the already paired app, not a second initial setup or permission
+for an automatic install. No change is needed when the person keeps both defaults.

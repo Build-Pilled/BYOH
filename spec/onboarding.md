@@ -14,7 +14,8 @@ the agent interviews them, starts from the published myharness source and edits
 only what their answers change. This section owns the
 questions asked before anything is installed, the interview pages, their order
 and defaults, the stages and their gates, the interview record, the display
-name and the Plain bot's name. Each choice section owns its own question and
+name and the Plain bot's name, plus the final shortcut and icon steps. Each
+choice section owns its own question and
 default; [host](host.md) and [VM](vm.md) own what the host step installs;
 [app build](app-build.md) and [app pairing](app-pairing.md) own the app steps.
 
@@ -77,9 +78,10 @@ default; [host](host.md) and [VM](vm.md) own what the host step installs;
   off, on port 4388, so the page opens in the Mac
   browser at `http://127.0.0.1:4388/...`. For an own host the agent first gives
   the person a one-time forward for that port (`ssh -N -L
-  127.0.0.1:4388:127.0.0.1:4388 <bot name>`). A page asks four or five
+  127.0.0.1:4388:127.0.0.1:4388 <bot name>`). An interview page asks four or five
   questions, each with its default visible and a "Go with the defaults" action
-  for the whole page. There are two pages:
+  for the whole page. There are two interview pages, followed at the end by the
+  finishing page (R11):
   1. Page one, before the first chat: `display_name`, `plain_name` (R6),
      `model`, asked as "Which model should Firstmate run on?", and for the
      supplied VM `vm_memory`, the [VM](vm.md) R3 table with this Mac's row
@@ -95,8 +97,8 @@ default; [host](host.md) and [VM](vm.md) own what the host step installs;
      [desktop notifications](desktop-notifications.md),
      [conversation export](conversation-export.md) and [VM backup](vm-backup.md),
      with their follow-up questions. Only choice features the release ships are
-     offered; keyboard shortcuts and the phone companion are
-     not.
+     offered; the phone companion is not. Shortcuts are tried and adjusted
+     at the end (R11), not offered here as a removal choice.
 
   The `model` question says that every starter bot gets the same model and any
   bot can be changed later in the [model picker](model-picker.md). Read the
@@ -144,8 +146,8 @@ default; [host](host.md) and [VM](vm.md) own what the host step installs;
   same page. Both pages have the R10 progress line as their header. Present
   look screenshots at full content width with full-size opening as R1 requires.
 
-  Before giving the person a link to any interview page, including a revised
-  look proposal, the agent checks the actual page it will serve:
+  Before giving the person a link to any interview or finishing page, including a revised
+  look proposal or shortcut map, the agent checks the actual page it will serve:
   - Syntax-check every executable script, including inline scripts, event
     handlers and any loaded script files, with a JavaScript parser appropriate
     to its script/module context. Refuse raw non-ASCII characters in those
@@ -184,8 +186,8 @@ default; [host](host.md) and [VM](vm.md) own what the host step installs;
   approval, the host handoff/sign-ins, page one (and a chosen VM-memory
   stop/edit/start), stage 3's explicit real-login go-ahead, page two and look
   acceptance, the person-run rebuild and pairing lines, opening the app and
-  confirming connection/first use, Mac-only checks, and choosing whether to
-  create the bots' GitHub account (and its account/credential steps if chosen).
+  confirming connection/first use, Mac-only checks, the final shortcut and icon
+  choices (R11), and choosing whether to create the bots' GitHub account (and its account/credential steps if chosen).
   These do not authorize extra real turns, installation or deployment by the
   agent. Agent-only build, mock, messaging, UI and keeper sign-on/scout work
   needs no extra permission between stages. The ordered states are:
@@ -238,7 +240,7 @@ default; [host](host.md) and [VM](vm.md) own what the host step installs;
       installation, real-login turn or deploy belongs to this task
       ([starter bots](starter-bots.md) R7).
   16. `bot-account`: the bots' own GitHub account (R7), done or deferred.
-  17. `done`.
+  17. `done`: the finishing steps (R11) are accepted.
 - **R5 — The interview record.** Answers live in `interview.json` at the root of
   the harness source repository ([app build](app-build.md) R1) and are
   committed with it, so every build uses the answers of its own commit. It is
@@ -311,7 +313,8 @@ default; [host](host.md) and [VM](vm.md) own what the host step installs;
   From this switch onward, the agent in R7 and R8 is Firstmate inside the
   harness. Page two and its choice build are already complete. Firstmate's
   first job is the `keeper-ready` sign-on and scout task (R4); it then leads
-  the bots' GitHub account. Firstmate narrates each step under R10. The sign-on
+  the bots' GitHub account and the finishing steps (R11). Firstmate narrates each
+  step under R10. The sign-on
   brief includes the absolute blueprint path and its `verify/SKILL.md`. The
   keeper records that skill path in its project context and uses it for later
   harness changes without a duplicate skill installation or a new gate.
@@ -323,7 +326,7 @@ default; [host](host.md) and [VM](vm.md) own what the host step installs;
   day, with no assumed knowledge of BYOH. Every step message opens with the
   plain-text progress line below, followed by one or two plain lines saying
   what is happening now and why it matters to the person. Use it in chat and
-  as the header on both Lavish pages, including during look iterations and on
+  as the header on all Lavish pages, including finishing and look iterations and on
   failure/resume messages. Firstmate's first reply after the switch also opens
   this way ([starter bots](starter-bots.md) R7). These updates do not end the
   working turn at agent-only stage boundaries (R4).
@@ -404,6 +407,36 @@ default; [host](host.md) and [VM](vm.md) own what the host step installs;
   | Pull request | `keeper-ready` | A pull request presents a proposed source change for review before you approve merging it. |
   | Rebuild line | `first-install` | The rebuild line is the command you choose to run to build and install an approved version of your harness. |
 
+- **R11 — Finish with shortcuts and the app icon.** At the end of the build,
+  after the app is running and the crew is ready, Firstmate and the harness
+  keeper complete these steps before recording `done`:
+  1. Show the build's actual Mac keyboard shortcut map on a Lavish page, with
+     each key's action and applicable context. Derive it from
+     `packages/app/src/keyboard.ts` and related handlers in the person's source;
+     do not promise the same action in every pane or text field. The person
+     tries the shortcuts in the running app and asks for changes on that page.
+     The agent applies the requested source edits, proves the affected behaviour,
+     and updates the page to match. Rebuild through [app build](app-build.md)
+     when needed and repeat until the person accepts the map. Keeping the
+     current shortcuts is the default; no in-app remapping feature is required.
+  2. Ask the person to keep the current app icon (default), choose an icon or
+     describe one. For a change, produce it with the existing generator in
+     `packages/app/icon/build.ts` and `npm run icon` in the source root on the
+     Linux host. Follow that folder's README: plain `npm ci` supplies the locked
+     Electron rasterizer, and the host needs `xvfb-run` and `xauth` (included in
+     the supplied VM). Customize the paired app's host artwork, not just the
+     other logo; keep the generator and generated assets together. Show the
+     icon and apply requested revisions. Rebuild and install only through the
+     usual person-approved app-build and Mac signature-verification flow, then
+     have the person confirm the chosen icon in the installed app.
+
+  These are finishing edits to the existing source, not new app settings. An
+  accepted default needs no source change. A rebuild here updates the already
+  paired app; it does not repeat the initial installation or pairing. The R3
+  page checks, serving route and chat fallback apply to this finishing page too.
+  While these steps are unfinished, keep the last passed R4 state in the record;
+  no new record field or state is needed. Mark `done` only after both are accepted.
+
 ## States
 
 ```mermaid
@@ -461,7 +494,7 @@ stateDiagram-v2
   s13 --> s14: you open the finished app, report connected, switch to Firstmate and chat
   s14 --> s15: Bot Maker signs on the keeper, which reports its scout
   s15 --> s16: the bots' GitHub account is done or deferred
-  s16 --> s17: onboarding ends
+  s16 --> s17: you accept the shortcut map and app icon
   class s0 tan
   class s1 purple
   class s2 purple
@@ -532,4 +565,4 @@ pages and chat: the setup agent's, then Firstmate's in the app from R9.
 | **T5 — Narration and progress follow the record** | R1 through done, both Lavish pages and an R9 hand-over/resume | Observe step messages, a failure and a resume in the real-host rehearsal | Open with the plain-text R10 bar and one or two what/why lines; introduce components at their glossary states and derive already-explained terms from progress on resume/switch, with no shared-conversation assumption; one repeat after interruption within the term's own introduction state is acceptable. Show 0/17 before any pass, 7/17 = 41%, and 17/17 = 100%; failure does not advance progress and resume derives it from the record. Firstmate's first reply has the bar; no new record field or progress store (R4, R5, R8–R10). |
 | **T6 — First sight is the finished app** | UI stage complete, page two not yet answered | Choose a look, build choices, install once, pair and enter first-use | Keep all actual-app UI evidence agent-only until first-use, failures included. Page two offers Instrument, Lab, Dusk and Paper from the choice-page template, each with a full live sample in the fixed shell; Instrument starts selected with the gallery screenshots; iterate on look proposals without pictures of the person's own app; other choices stay plain questions. If Lavish fails, explicitly accept the default-look option named Instrument alongside the gallery screenshots, or wait for Lavish. Build choices before the sole initial install. The build passes the UI checks on every page beside the suite, a blocking completion requirement that adds no stage; keep the app closed through pairing, then have the person open it at first-use and report connected. The person's first app view has their accepted choices, and the UI check result is shown to them then (R2, R3, R4, R9, E4; [look and palette](look-and-palette.md) R1). |
 
-Proof: `suite/onboarding.mjs` holds the mock stage smokes: daemon health against its discovery file; the Plain bot installed and answering through each selected engine; the installed starter files contain no unresolved placeholders and include NOTICE.md; the crew wired as a led team, with a round trip that records bridges; and the real app on the virtual display showing the bots tree and opening a chat. Evidence: JSON, plus PNG and the accessibility tree for the window. Stage 3 real login, the host step on a fresh Mac, the Lavish pages, narration/progress, the interview record and the first-use hand-over are not suite cases: check them in the real-host rehearsal, where Mac items stay mac-pending until answered.
+Proof: `suite/onboarding.mjs` holds the mock stage smokes: daemon health against its discovery file; the Plain bot installed and answering through each selected engine; the installed starter files contain no unresolved placeholders and include NOTICE.md; the crew wired as a led team, with a round trip that records bridges; and the real app on the virtual display showing the bots tree and opening a chat. Evidence: JSON, plus PNG and the accessibility tree for the window. Stage 3 real login, the host step on a fresh Mac, the Lavish pages, narration/progress, the interview record, the first-use hand-over and finishing shortcut/icon steps are not suite cases: check them in the real-host rehearsal, where Mac items stay mac-pending until answered.
