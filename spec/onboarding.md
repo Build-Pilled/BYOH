@@ -197,8 +197,11 @@ default; [host](host.md) and [VM](vm.md) own what the host step installs;
   4. `interview-1`: page one answered.
   5. `stage-1-daemon`: the built daemon starts on an isolated instance and
      answers health ([verifiability](verifiability.md)).
-  6. `stage-2-mock-chat`: the Plain bot answers through each selected adapter
-     against the mock model ([starter bots](starter-bots.md) R6).
+  6. `stage-2-mock-chat`: install the starter from the retained BYOH checkout
+     with `myharness init --starter /absolute/path/to/BYOH/starter` into the
+     selected home; preserve existing files on a resumed setup. Configure the
+     selected engines/models and Plain name as required above. The Plain bot
+     answers through each selected adapter against the mock model ([starter bots](starter-bots.md) R6).
   7. `stage-3-real-login`: one real turn per selected engine on the person's
      own login, with the person's go-ahead; from here the environment check treats logins as
      required.

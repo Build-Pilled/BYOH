@@ -42,7 +42,7 @@ Create a JSON descriptor outside the checkout and the live harness home:
 {
   "cli": ["/absolute/path/to/built/myharness"],
   "app": ["/absolute/path/to/electron", "/absolute/path/to/built/app"],
-  "seed": [["init", "--examples"]],
+  "seed": [["init", "--starter", "/absolute/path/to/BYOH/starter"]],
   "source": "/absolute/path/to/harness-source",
   "uiMap": "/absolute/path/to/ui-map.json"
 }
@@ -51,8 +51,10 @@ Create a JSON descriptor outside the checkout and the live harness home:
 Replace the example paths with this build's actual absolute paths. An argv array
 can include a runtime before the CLI entry file. The kit inserts its Electron
 flags after `app[0]`; it must be the Electron executable. `source` is the harness
-Git checkout, not the blueprint. The kit runs `init` before the descriptor's seed
-commands. Add only the seed/configuration needed for the existing scenario or
+Git checkout, not the blueprint. The starter folder is in the retained BYOH
+checkout, not the harness source. Replace that path too; the code repository
+bundles no crew and bare initialization does not locate one. The kit runs `init`
+before the descriptor's seed commands. Add only the seed/configuration needed for the existing scenario or
 user path; do not create conversations by writing session files. Seeded engine
 keys must be absent or bare defaults, so the kit can install its mock wrappers.
 `uiMap` is the absolute path of the same mapping JSON your appearance-check plan maps; keep one file. The kit ignores it, but the geometry cases in `suite/ui-shell.mjs` need it and fail without it, for `composer`, `transcript`, `toolSteps` and `toolResult`; the visibility cases in `suite/annotations.mjs` and `suite/messaging.mjs` also need `transcript`. The Tools cases measure the named main landmark directly, without a mapping entry.

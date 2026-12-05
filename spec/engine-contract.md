@@ -69,7 +69,7 @@ launch and account details. This is an outward contract, not a required class la
 - **R7 — Process and drift proof.** Run in bot `cwd`, with per-session scratch
   at `MYHARNESS_WORKSPACE` and the fixed CLI on PATH. Put `<home>/bin` on the
   PATH of every bot process the harness starts, so the executable `myharness-task-db`
-  installed by `init --examples` is available by bare name and follows the
+  installed from BYOH by `init --starter <path>` is available by bare name and follows the
   selected `MYHARNESS_HOME` ([home](home.md) R2). Scope daemon credentials
   to the bot/session, not the owner token. Apply home process/idle limits and
   close owned children on normal exit and SIGINT/SIGTERM. Each selected adapter

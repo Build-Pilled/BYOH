@@ -25,6 +25,25 @@ cd ~/myharness-src
 git switch -c personal
 ```
 
+The clone command above names the currently released pair. The external-starter
+workflow below requires the next source release; do not apply it to v1.0.3,
+which uses the earlier initialization command. Keep the current release pair
+until the next source release is available.
+
+For the external-starter workflow, keep the BYOH checkout in the isolated host
+as well as this source checkout. The starter crew lives only in BYOH. Initialize
+the selected harness home with an explicit path before the Plain/crew proofs:
+
+```sh
+myharness init --starter /absolute/path/to/BYOH/starter
+```
+
+Replace the path with that retained checkout's `starter/` folder and select
+`MYHARNESS_HOME` as usual. No crew is bundled or downloaded by the code repo.
+This copies missing files, executable bits and the single home-root notice;
+repeating it preserves edits. Configure names and chosen engines/models in the
+installed home, not in a removed source-side example folder.
+
 Read its README, the variation map below, and the blueprint's
 [verification skill](verify/SKILL.md). Record the interview in
 `~/myharness-src/interview.json` as onboarding specifies. Keep v1.0.3 in the
@@ -43,9 +62,9 @@ prefix, users or ports: only the display name and Plain bot name are chosen.
 
 This is a reading map, not an alternative contract:
 
-| Answer or work | Start reading in myharness | Contract |
+| Answer or work | Start reading | Contract |
 | --- | --- | --- |
-| Display name, desktop identity and Plain name | `packages/app/variants.ts`, `examples/bots/plain/`, `examples/` | [onboarding](spec/onboarding.md), [starter bots](spec/starter-bots.md), [app pairing](spec/app-pairing.md) |
+| Display name, desktop identity and Plain name | myharness `packages/app/variants.ts`; BYOH `starter/bots/plain/` and installed home | [onboarding](spec/onboarding.md), [starter bots](spec/starter-bots.md), [app pairing](spec/app-pairing.md) |
 | Power source, models and thinking | `packages/shared/src/engines/`, `packages/app/src/models.tsx`, `packages/app/src/panel.tsx` | [engine contract](spec/engine-contract.md), [model picker](spec/model-picker.md) |
 | Supplied VM versus own host | `vm/`, `packages/app/host-build.ts`, `packages/app/electron/` | [host](spec/host.md), [VM](spec/vm.md), [app build](spec/app-build.md) |
 | Other editor | `packages/app/electron/`, `packages/app/src/markdown.ts` | [app pairing](spec/app-pairing.md) R9, [shell](spec/ui-shell.md) R6 |
@@ -53,7 +72,7 @@ This is a reading map, not an alternative contract:
 | Window/login behaviour or notifications | `packages/app/electron/host-main.ts`, `packages/app/host-build.ts` | [window behaviour](spec/window-behaviour.md), [notifications](spec/desktop-notifications.md) |
 | Conversation export | `packages/app/src/save-conversation.tsx`, `packages/app/src/conversation-export.ts`, `packages/app/electron/save-conversation.ts` | [conversation export](spec/conversation-export.md) |
 | VM backup | `vm/` and host-step setup | [VM backup](spec/vm-backup.md) |
-| Starter crew, tasks and keeper sign-on | `examples/`, `packages/cli/src/local.ts` | [starter bots](spec/starter-bots.md), [tasks](spec/tasks.md), [onboarding](spec/onboarding.md) |
+| Starter crew, tasks and keeper sign-on | BYOH `starter/`, installed home; myharness `packages/cli/src/local.ts` | [starter bots](spec/starter-bots.md), [tasks](spec/tasks.md), [onboarding](spec/onboarding.md) |
 
 A different power source, editor or host changes only its variation point and
 the applicable case for that choice. Do not quietly substitute another model or

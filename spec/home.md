@@ -16,9 +16,19 @@ login locations; this layout does not relocate an engine's own login files.
   resolve other relative home overrides against the calling directory.
   `myharness init` creates missing home, `bots/`, `teams/`, `skills/`, `mcp/`,
   default `myharness.toml`, and a local Git history. Repeating it preserves an
-  existing config and existing files. `--examples` adds the starter examples;
-  their content and source paths belong to [starter bots](starter-bots.md).
-  Examples are a plain copy: no install-time placeholder substitution or
+  existing config and existing files. Bare `init` creates no crew and performs
+  no starter lookup or download. `--starter <path>` adds material from the given
+  folder; its content and source paths belong to [starter bots](starter-bots.md).
+  The path is absolute or relative to the calling directory (the shell expands
+  `~`). Reject a missing or empty flag value as a usage error (exit 2), and
+  reject the removed `--examples` flag. Before any home write, validate that the
+  source exists, is a readable directory and does not equal, contain or lie
+  inside the home, resolving existing symlink ancestors. Invalid sources produce
+  a single `error: starter folder ...` line naming the path and reason, exit 1.
+  Copy errors also exit 1; no transactional rollback is promised. Successful
+  starter installation adds ` with the starter crew` to the Created/Updated line.
+  Skip source-root `README.md` and `myharness.toml`; keep the generated or existing
+  home config. Starter files are a plain copy: no install-time placeholder substitution or
   interview record is needed. Repeated initialization still preserves existing
   files, including edits.
 - **R2 — Layout.** Under the home: `bots/<id>/bot.toml`, `SYSTEM.md`,
@@ -26,7 +36,7 @@ login locations; this layout does not relocate an engine's own login files.
   `teams/<id>.toml`; shared `skills/<name>/SKILL.md`; `mcp/<name>.toml`;
   `bridges/<sorted-a>--<sorted-b>/link.toml` and `log.jsonl`; `log/daemon.json`;
   `log/app-outbox/<bot>%2F<session>.json`, the app's recovery copies of unsent input and the composer draft ([turns](turns.md) R8);
-  `bin/myharness-task-db`, the executable wrapper installed by `init --examples`;
+  `bin/myharness-task-db`, the executable wrapper installed by `init --starter <path>`;
   `secrets/owner-token`; the task table `tasks/factory.db`, created by the crew's
   project-management skill, and its edit journal `tasks/task-edits.jsonl`, created
   by the [Tasks](tasks.md) view's first save; `init` creates neither; and `session-archive/` as specified by
