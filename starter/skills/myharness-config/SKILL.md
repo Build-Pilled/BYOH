@@ -1,6 +1,6 @@
 ---
 name: myharness-config
-description: Use when asked to create, inspect or change a bot, team, routine, skill or MCP server, or to have a bot woken at a set time (one-shot routine), including "check back in N minutes" or waiting for something to arrive. Explains the ~/.myharness-home layout.
+description: Use when asked to create, inspect or change a bot, team, routine, skill or MCP server, message your own thread, or to have a bot woken at a set time (one-shot routine), including "check back in N minutes" or waiting for something to arrive. Explains the ~/.myharness-home layout.
 ---
 # Configuring the harness
 
@@ -109,3 +109,22 @@ Once attempted, the daemon deletes the routine and its run log; git keeps the Ma
 ## Checking on bots
 
 Through bash: `myharness bots`, `myharness sessions <bot>`, `myharness routines <bot>`, `myharness prompt <bot>` (the exact prompt a bot gets), `myharness activity` (messages between bots), `myharness log` (recent configuration changes).
+
+## Messaging your own thread or starting a new thread for yourself
+
+Use bash, not `send_message`, which is for other bots. `$MYHARNESS_BOT` is your id.
+
+Start a new thread, then send its first message. `myharness new` prints the new session id:
+
+```sh
+id=$(myharness new "$MYHARNESS_BOT" --title "<title>")
+myharness say "$MYHARNESS_BOT" --session "$id" --no-wait "<text>"
+```
+
+Message an existing thread of your own (ids: `myharness sessions "$MYHARNESS_BOT"`):
+
+```sh
+myharness say "$MYHARNESS_BOT" --session <id> --no-wait "<text>"
+```
+
+Always pass `--session`; without it the message goes to your most recent session. `--no-wait` queues the message and returns at once. The receiving thread gets it as a message from the person, and its reply does not come back to you; tell that thread where to report if you need the result.
