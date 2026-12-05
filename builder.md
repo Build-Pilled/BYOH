@@ -2,7 +2,7 @@
 
 The person gives their agent the BYOH URL. BYOH is the specification, conformance
 suite and setup instructions; [myharness](https://github.com/Build-Pilled/myharness)
-is the ready-to-edit source. Use **BYOH v1.4.0 with myharness v1.0.3**. The
+is the ready-to-edit source. Use **BYOH v1.4.1 with myharness v1.0.3**. The
 source patches fix Electron dependency setup and enable icon generation on the
 Linux build host; running-app behaviour is unchanged from v1.0.0, on which these
 behaviour cases were proven. No live comparison with

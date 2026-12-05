@@ -40,7 +40,7 @@ It tells you what the harness needs, sets up the isolated host and asks you a fe
 
 ## Release
 
-v1.4.0
+v1.4.1
 
 Behaviour cases proven on [myharness v1.0.0](https://github.com/Build-Pilled/myharness/tree/v1.0.0). Start new builds from [myharness v1.0.3](https://github.com/Build-Pilled/myharness/tree/v1.0.3), which fixes Electron dependency setup and enables icon generation on the Linux build host without changing running-app behaviour. The source is MIT-0, with its third-party notices retained. No prebuilt Mac app is supplied: the agent builds in the isolated Linux host; your Mac pulls, verifies and installs it.
 
