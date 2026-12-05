@@ -42,7 +42,7 @@ It tells you what the harness needs, sets up the isolated host and asks you a fe
 
 v1.4.0
 
-Behaviour cases proven on [myharness v1.0.0](https://github.com/Build-Pilled/myharness/tree/v1.0.0). The source is MIT-0, with its third-party notices retained. No prebuilt Mac app is supplied: the agent builds in the isolated Linux host; your Mac pulls, verifies and installs it.
+Behaviour cases proven on [myharness v1.0.0](https://github.com/Build-Pilled/myharness/tree/v1.0.0). Start new builds from [myharness v1.0.1](https://github.com/Build-Pilled/myharness/tree/v1.0.1), which fixes Electron dependency setup without changing application code. The source is MIT-0, with its third-party notices retained. No prebuilt Mac app is supplied: the agent builds in the isolated Linux host; your Mac pulls, verifies and installs it.
 
 SHA-256 of vm/SHA256SUMS: 94692dffb614747f22365f480daa96c0070c804e591867a445cc86004381527d
 

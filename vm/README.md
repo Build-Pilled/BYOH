@@ -28,7 +28,6 @@ A version change is a reviewed change on its own. Prove an engine pin through th
 
 ## Run it
 
-> **Before upgrading:** see the [upgrade warning in the top-level README](../README.md#release).
 
 Fetch all seven files listed above from `vm/` in `Build-Pilled/BYOH` at the release named in
 the [top-level README](../README.md#release). Check `SHA256SUMS` against the hash

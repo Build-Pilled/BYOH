@@ -2,9 +2,10 @@
 
 The person gives their agent the BYOH URL. BYOH is the specification, conformance
 suite and setup instructions; [myharness](https://github.com/Build-Pilled/myharness)
-is the ready-to-edit source. Use **BYOH v1.4.0 with myharness v1.0.0**. These
-behaviour cases are proven on that source release, not a live comparison with a
-second app.
+is the ready-to-edit source. Use **BYOH v1.4.0 with myharness v1.0.1**. The
+source patch fixes Electron dependency setup; its application code is unchanged
+from v1.0.0, on which these behaviour cases were proven. No live comparison with
+a second app is needed.
 
 ## Start inside the isolated host
 
@@ -18,14 +19,14 @@ After handoff, keep the pinned BYOH checkout for the spec, kit and evidence. In
 the host, clone the source release with its history intact:
 
 ```sh
-git clone --branch v1.0.0 https://github.com/Build-Pilled/myharness.git ~/myharness-src
+git clone --branch v1.0.1 https://github.com/Build-Pilled/myharness.git ~/myharness-src
 cd ~/myharness-src
 git switch -c personal
 ```
 
 Read its README, the variation map below, and the blueprint's
 [verification skill](verify/SKILL.md). Record the interview in
-`~/myharness-src/interview.json` as onboarding specifies. Keep v1.0.0 in the
+`~/myharness-src/interview.json` as onboarding specifies. Keep v1.0.1 in the
 source history: later source releases arrive by Git merge, with conflicts
 reviewed against the person's choices and the contract. Do not flatten the
 person's copy into a new root or replace their source directory to upgrade it.
