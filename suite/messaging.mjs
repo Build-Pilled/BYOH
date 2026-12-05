@@ -1,4 +1,4 @@
-import { openChat } from './lib.mjs';
+import { mapped, openChat } from './lib.mjs';
 // messaging: the model-found cases of bridges. A first message between led teammates leaves a bridge, which
 // keeps the two bots in reach after one leaves the team, until the person disconnects them in Bot threads (messaging R4,
 // teams E2). Effect first: the bridge files (messaging R5) and what each bot's model received; the window second.
@@ -180,15 +180,32 @@ const exchangeJumps={id:'messaging-sent-and-replied-jumps',title:'messaging R5, 
  try{await mockBot(kit,a,engine,ev.commands);await mockBot(kit,b,engine,ev.commands);writeTeam(kit,'ojumpt',a,[b]);await cliOk(kit,['validate'],ev.commands);
  const sid=await newSession(kit,a,'Jump source',ev.commands);await botSends(kit,a,sid,engine,{to:b,new_session:'Jump receiver',text:'Jump request'},ev.commands);
  const target=await sessionTitled(kit,b,'Jump receiver');await until('receiver settled',async()=>!(await running(kit,b,target.id)));
- await botSends(kit,b,target.id,engine,{to:a,session:sid,text:'Jump response'},ev.commands);
+ const replySid=await newSession(kit,b,'Jump reply sender',ev.commands);
+ await botSends(kit,b,replySid,engine,{to:a,session:sid,text:'Jump response'},ev.commands);
  await until('reply settled at source',async()=>!(await running(kit,a,sid)));
+ const filler='MOCK_REPLY\n'+Array.from({length:100},(_,i)=>`Later exchange reading line ${i+1}`).join('\n');
+ for(const targetSid of [target.id,replySid])await cliOk(kit,['say',b,'--session',targetSid,filler],ev.commands);
  await cliOk(kit,['say',a,'--session',sid,'MOCK_REPLY\nAfter the exchange'],ev.commands);
  await windowStep(kit,ev,'messaging-sent-and-replied-jumps',async w=>{
-  for(const [label,text] of [[`Sent to ${b}`,'Jump request'],[`${b} replied`,'Jump response']]){
+  const rectangles=(name,text)=>w.eval(`(()=>{
+   const root=[...document.querySelectorAll('[role="region"]')].find(e=>e.getAttribute('aria-label')===${JSON.stringify(name)});
+   if(!root)return [];const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),out=[];
+   while(walker.nextNode()){const n=walker.currentNode;if(n.textContent!==${JSON.stringify(text)})continue;
+    const range=document.createRange();range.selectNodeContents(n);for(const r of range.getClientRects())if(r.width&&r.height)out.push({x:r.x,y:r.y,width:r.width,height:r.height});}
+   return out;
+  })()`);
+  const intersects=(rects,tr)=>rects.some(r=>r.y+r.height>tr.y&&r.y<tr.y+tr.height&&r.x+r.width>tr.x&&r.x<tr.x+tr.width);
+  for(const [label,text,targetSid] of [[`Sent to ${b}`,'Jump request',target.id],[`${b} replied`,'Jump response',replySid]]){
+   const conversation=`Conversation ${b}/${targetSid}`;
+   await openChat(w,b,targetSid);await w.ready();
+   const beforeViewport=(await w.measure(mapped(kit,'transcript'))).rect;
+   const beforeRects=await rectangles(conversation,text);assert.ok(!intersects(beforeRects,beforeViewport),'fixture exchange starts outside the reading viewport or collapsed');
    await openChat(w,a,sid);await w.waitFor('button',label);const before=pairLog(kit,a,b).length;
-   await w.click('button',label);await w.waitFor('region',`Conversation ${b}/${target.id}`);
-   const conversation=await w.read('region',`Conversation ${b}/${target.id}`);assert.ok(conversation.text.includes(text),'target exchange is visible');
-   assert.equal(pairLog(kit,a,b).length,before,'jump sends no message');ev.steps[label]={bot:b,session:target.id};
+   await w.click('button',label);await w.waitFor('region',conversation);
+   await w.waitFor('StaticText',text,{in:{role:'region',name:conversation}});await w.ready();
+   const viewport=(await w.measure(mapped(kit,'transcript'))).rect,rects=await rectangles(conversation,text);
+   assert.ok(intersects(rects,viewport),'target exchange is in view without the probe scrolling it');
+   assert.equal(pairLog(kit,a,b).length,before,'jump sends no message');ev.steps[label]={bot:b,session:targetSid,beforeRects,beforeViewport,rects,viewport};
   }
  });}finally{saveJson(kit,'messaging-sent-and-replied-jumps',ev);}
 }};

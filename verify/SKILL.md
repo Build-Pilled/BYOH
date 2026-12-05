@@ -246,10 +246,3 @@ copies logs into the requested evidence directory. Manual/retained runs require
 only that run's directory. If cleanup fails, report the error and whether the
 run directory remains; do not delete a remaining directory yourself. Never use a name-based kill, signal an unowned process or
 remove temporary directories by wildcard. Evidence outside the run survives.
-
-The programmatic driver also supports `drag(from, to)` over named controls, scoped
-text selection, and `attachFiles(files, container)` for a single standard browser
-file input within a named conversation. Drag/selection use real pointer events.
-File upload supplies only run-owned fixtures through CDP, never a native chooser
-or OS clipboard, and runs the normal input change handler. No additional kit CLI
-command or descriptor key is needed. `eval` remains capture-only for these actions.

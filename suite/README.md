@@ -149,10 +149,4 @@ failure stays a failure. A case that is not run reports `NOT RUN:` with the
 reason; where it has something to record first (a missing
 engine pin), it writes that evidence directly before it stops.
 
-Programmatic window primitives retain the same role/name lookup: `drag(from, to)`
-uses trusted pointer movement between actual named bounds; `select` can scope a
-text range to one message. `attachFiles(files, container)` uses the browser CDP
-file-input protocol on the single native file input inside that named scope.
-It supplies run-owned fixture files, invokes normal change handling and never
-opens a native chooser; it is not OS clipboard/chooser integration proof. These
-are library helpers, not extra kit commands or descriptor fields.
+For programmatic drag, scoped selection and file-input upload, see the [driver bounds](../verify/README.md#native-target-observations).

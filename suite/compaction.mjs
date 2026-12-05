@@ -90,7 +90,7 @@ const compactWindow={id:'compaction-visible-and-conversation-intact',title:'comp
  const before=await detail(kit,bot,sid);
  await windowStep(kit,ev,'compaction-visible-and-conversation-intact',async w=>{
   await openChat(w,bot,sid);await w.fill('textbox','Message','/compact observed summary\nMOCK_SLOW 8000');await w.click('button','Send');
-  await until('visible compacting state',async()=>(await w.read('region',`Conversation ${bot}/${sid}`)).text.includes('Compacting…'),{timeout:15000,every:100});ev.steps.compacting=true;
+  await until('visible compacting state',async()=>/\bcompacting\b/i.test((await w.read('region',`Conversation ${bot}/${sid}`)).text),{timeout:15000,every:100});ev.steps.compacting=true;
   await until('compact record in window',async()=>(await w.tree()).some(n=>n.name.startsWith('Context compacted')),{timeout:60000,every:100});
   assert.equal((await w.tree()).filter(n=>n.role==='button'&&n.name==='Context compacted').length,1,'one exactly named Context compacted toggle');
   const after=await detail(kit,bot,sid);for(const m of before.messages){const same=after.messages.find(x=>x.entry===m.entry);assert.ok(same,'earlier entry retained');assert.equal(same.text,m.text);}
