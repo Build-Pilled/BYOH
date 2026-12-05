@@ -40,8 +40,6 @@ It tells you what the harness needs, sets up the isolated host and asks you a fe
 
 ## Release
 
-> **Upgrade warning:** The new resource names are for new installs only; there is no in-place migration. Before installing a release with these names, remove an older installation using **that older release’s own remover**, not the new release’s remover. Save any data you want to keep before removal. The desktop app’s bundle, support folder and identifier are unchanged. Releases v1.2.1 and older predate this naming layout; remove their installs with their own release’s remover.
-
 v1.4.0
 
 Behaviour cases proven on [myharness v1.0.0](https://github.com/Build-Pilled/myharness/tree/v1.0.0). The source is MIT-0, with its third-party notices retained. No prebuilt Mac app is supplied: the agent builds in the isolated Linux host; your Mac pulls, verifies and installs it.
