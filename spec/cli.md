@@ -28,7 +28,7 @@ owns the engine terminal UI, not the parser.
 
   | Command arguments | Flags | Owner |
   | --- | --- | --- |
-  | `init` | `--examples` | [home](home.md) |
+  | `init` | `--starter <path>` | [home](home.md) |
   | `bot new <id>` | `--name`, `--description`, `--model` | [bots](bots.md) |
   | `validate`, `prompt <bot>`, `log` | none | home, bots, instruction-history |
   | `mark <bot>` | `--light`, `--size` | bots |

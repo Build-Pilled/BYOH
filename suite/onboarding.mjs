@@ -12,7 +12,8 @@ const SPEC = join(dirname(fileURLToPath(import.meta.url)), '..', 'spec');
 const byRole = (role) => starterTable(SPEC).find((r) => r.role === role);
 // Every case that needs the starter set installs it itself, so it also runs alone with --only: repeating init keeps an existing
 // config and files and fills only what is missing (home R1, starter-bots R3).
-const examples = (kit, log) => cliOk(kit, ['init', '--examples'], log);
+const starter = join(dirname(fileURLToPath(import.meta.url)), '..', 'starter');
+const installStarter = (kit, log) => cliOk(kit, ['init', '--starter', starter], log);
 
 // --- S1 -----------------------------------------------------------------------------------------------------------------------
 const s1 = { id: 'onboarding-stage-1-daemon', title: 'onboarding R4 stage 1, daemon R1, verifiability: the daemon starts on an isolated instance and answers authenticated health that agrees with its discovery file', run: async (kit) => {
@@ -29,10 +30,10 @@ const s1 = { id: 'onboarding-stage-1-daemon', title: 'onboarding R4 stage 1, dae
 } };
 
 // --- S2 -----------------------------------------------------------------------------------------------------------------------
-const s2installed = { id: 'onboarding-stage-2-plain-installed', title: 'starter-bots R1, R3, R6: init --examples installs the Plain bot at its fixed address, unteamed, with an empty SYSTEM.md', run: async (kit) => {
+const s2installed = { id: 'onboarding-stage-2-plain-installed', title: 'starter-bots R1, R3, R6: init --starter installs the Plain bot at its fixed address, unteamed, with an empty SYSTEM.md', run: async (kit) => {
   const log = []; const ev = { commands: log };
   try {
-    await examples(kit, log);
+    await installStarter(kit, log);
     const plain = byRole('Plain bot'); assert.ok(plain, 'starter-bots R1 table has no Plain bot row');
     const dir = join(kit.home, 'bots', plain.id); const sys = join(dir, 'SYSTEM.md');
     const facts = ev.facts = { id: plain.id, botToml: existsSync(join(dir, 'bot.toml')), systemMdBytes: existsSync(sys) ? statSync(sys).size : null };
@@ -44,13 +45,13 @@ const s2installed = { id: 'onboarding-stage-2-plain-installed', title: 'starter-
 } };
 
 // Catches an init that copies raw starter templates or omits the single notice.
-const s2starterFiles = { id: 'onboarding-stage-2-starter-files', title: 'starter-bots R3, R5, home R1: init --examples installs the single NOTICE.md and leaves no unresolved template text in installed starter files', run: async (kit) => {
+const s2starterFiles = { id: 'onboarding-stage-2-starter-files', title: 'starter-bots R3, R5, home R1: init --starter installs the single NOTICE.md and leaves no unresolved template text in installed starter files', run: async (kit) => {
   const log = []; const ev = { commands: log, files: [], unresolved: [] };
   try {
-    await examples(kit, log);
+    await installStarter(kit, log);
     const notice = join(kit.home, 'NOTICE.md');
     ev.noticeInstalled = existsSync(notice) && statSync(notice).isFile();
-    assert.ok(ev.noticeInstalled, 'init --examples must install home-root NOTICE.md (starter-bots R5)');
+    assert.ok(ev.noticeInstalled, 'init --starter must install home-root NOTICE.md (starter-bots R5)');
     const scan = (rel) => {
       const file = join(kit.home, rel);
       if (statSync(file).isDirectory()) {
@@ -71,7 +72,7 @@ const s2chat = (engine) => ({ id: `onboarding-stage-2-mock-chat-${engine}`, titl
   if (!selectedEngines(kit).includes(engine)) throw new NotRun(`${engine} is not a selected adapter of this run`);
   const plain = byRole('Plain bot').id; const log = []; const ev = { commands: log };
   try {
-    await examples(kit, log);
+    await installStarter(kit, log);
     setBotField(kit, plain, 'model', MOCK_MODEL[engine]);
     await cliOk(kit, ['validate'], log);
     const sid = ev.session = (await cliOk(kit, ['new', plain, '--title', `stage 2 ${engine}`], log)).trim().split('\n').at(-1).trim();
@@ -96,7 +97,7 @@ const crew = () => ({ lead: byRole('Firstmate'), members: [byRole('Bot Maker'), 
 const s4wired = { id: 'onboarding-stage-4-crew-wired', title: 'starter-bots R1, R6, teams R1, R2, R4, bots R4: the starter crew is a led team with Firstmate as lead and Bot Maker and Code Reviewer as members, read from the live team view, and it validates', run: async (kit) => {
   const log = []; const ev = { commands: log };
   try {
-    await examples(kit, log);
+    await installStarter(kit, log);
     const { lead, members } = crew(); assert.ok(lead && members.every(Boolean), 'starter-bots R1 table lacks a crew row');
     assert.ok(existsSync(join(kit.home, 'teams', `${lead.team}.toml`)), `teams/${lead.team}.toml is missing (teams R1)`);
     // the public team data: owner GET /bots exposes per-bot roster and leads (bots R4, teams R4); the lead's roster is its
@@ -116,7 +117,7 @@ const s4wired = { id: 'onboarding-stage-4-crew-wired', title: 'starter-bots R1, 
 const s4roundTrip = { id: 'onboarding-stage-4-crew-round-trip', title: 'onboarding R4 stage 4, starter-bots R6, messaging R1 to R4, teams R2, activity R1: Firstmate reaches both crew members in new sessions, their explicit replies come back to its session, and each first message records a bridge', run: async (kit) => {
   const { lead, members } = crew(); const log = []; const ev = { commands: log };
   try {
-    await examples(kit, log);
+    await installStarter(kit, log);
     const engine = ev.engine = selectedEngines(kit)[0]; if (!engine) throw new NotRun('no adapter selected');
     for (const b of [lead, ...members]) setBotField(kit, b.id, 'model', MOCK_MODEL[engine]);
     await cliOk(kit, ['validate'], log);
@@ -157,7 +158,7 @@ const s5 = { id: 'onboarding-stage-5-ui', title: 'onboarding R4 stage 5, ui-shel
   if (!kit.desc.app?.length) throw new NotRun('the harness descriptor has no "app" command');
   const plain = byRole('Plain bot').id; const log = []; const ev = { commands: log, mac: { 'Mac window, menu bar and notarised app': 'mac-pending' } };
   try {
-    await examples(kit, log);
+    await installStarter(kit, log);
     // effect first: the daemon lists the Plain bot (bots R4) before any window is driven
     const bots = await kit.api('GET', '/bots'); ev.bots = { status: bots.status, json: bots.json };
     assert.equal(bots.status, 200, `GET /bots returned ${bots.status}`);

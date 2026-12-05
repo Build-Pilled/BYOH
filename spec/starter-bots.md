@@ -56,8 +56,10 @@ small; do not turn the Plain bot into another project worker.
   and necessary configuration skills make those boundaries inspectable. No role
   gains admin rights or permission to merge, deploy, publish or delete on the
   person's behalf merely by existing.
-- **R3 — Installation and preservation.** `myharness init --examples` supplies
-  the starter material through [home](home.md)'s initialization path;
+- **R3 — Installation and preservation.** `myharness init --starter <path>` supplies
+  the starter material through [home](home.md)'s initialization path. The caller
+  passes the retained BYOH checkout's `starter/` directory; the code repository
+  does not bundle a second copy. No default source is inferred;
   [onboarding](onboarding.md) configures the selected engine/model/account and the Plain bot's name
   before first chat. Preserve existing files on repeated initialization; fill
   missing starter files rather than replacing edited charters or conversations.
@@ -154,7 +156,7 @@ editors own instruction controls. Starter roles introduce no special app control
 
 ## Edge cases
 
-- **E1 — Existing home.** Re-running examples is not a reset or rename. Existing
+- **E1 — Existing home.** Re-running starter installation is not a reset or rename. Existing
   display names, modified prompts, teams and skills stay intact; report a
   resulting configuration problem rather than erase the user's work.
 - **E2 — Absent role material.** A missing charter/skill or an uncleared derived
