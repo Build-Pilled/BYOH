@@ -4,7 +4,7 @@ The person gives their agent the BYOH URL. BYOH is the specification, conformanc
 suite and setup instructions; [myharness](https://github.com/Build-Pilled/myharness)
 is the ready-to-edit source. Use **BYOH v1.5.1 with myharness v1.5.1**; the two
 share major.minor and their patch numbers are independent. The source carries no
-starter crew, which comes from this repository's `starter/` folder; running-app
+starter crew, which comes from this repository's `starter/` folder; specified
 behaviour is unchanged from v1.0.0, on which these behaviour cases were proven.
 No live comparison with a second app is needed.
 
